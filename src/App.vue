@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import { useMountainTransition } from '@/composables/useMountainTransition'
 import SiteMenu from '@/components/layout/SiteMenu.vue'
 import IntroSection from '@/components/sections/IntroSection.vue'
 import ProcessSection from '@/components/sections/ProcessSection.vue'
+import SkillsSection from '@/components/sections/SkillsSection.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
+
+useMountainTransition(useTemplateRef<HTMLElement>('main'))
 
 const day = ref(0)
 const entrance = !location.hash
@@ -17,12 +21,14 @@ const entrance = !location.hash
   <SiteMenu />
   <main
     id="main"
+    ref="main"
     tabindex="-1"
     :class="{ reveal: entrance }"
-    class="relative z-10 rounded-b-[38px] bg-paper shadow-page"
+    class="relative z-10 rounded-b-[38px] bg-surface shadow-page"
   >
     <IntroSection :day="day" />
     <ProcessSection />
+    <SkillsSection />
     <ContactSection />
   </main>
   <SiteFooter @night="day++" />
@@ -30,9 +36,6 @@ const entrance = !location.hash
 
 <style>
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.reveal) {
-    background: var(--color-charcoal);
-  }
   .reveal {
     animation: expand 1.3s 0.15s cubic-bezier(0.76, 0, 0.24, 1) backwards;
   }
@@ -56,3 +59,5 @@ const entrance = !location.hash
   }
 }
 </style>
+
+<style src="./assets/mountain-transition.css"></style>

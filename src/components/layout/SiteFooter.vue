@@ -50,7 +50,7 @@ watch(returning, (active) => {
 }
 .scene {
   position: relative;
-  background: #101b2c;
+  background: var(--color-surface);
   isolation: isolate;
 }
 .copy {

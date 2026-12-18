@@ -8,10 +8,21 @@ import kaikooImage from '@/assets/experience/kaikoo.png'
 export const email = import.meta.env.VITE_CONTACT_EMAIL || ''
 export const contactFormEndpoint = import.meta.env.VITE_CONTACT_FORM_ENDPOINT || ''
 
-export const contactSocials = [
-  { name: 'LinkedIn', url: import.meta.env.VITE_LINKEDIN_URL },
+export const linkedInUrl = import.meta.env.VITE_LINKEDIN_URL
+export const cvUrl = import.meta.env.VITE_CV_URL
+
+export const profile = {
+  role: 'Frontend Engineer',
+  years: '5+',
+  location: 'Algeciras, Spain',
+  technologies: ['Angular', 'Vue', 'TypeScript', 'Nuxt'],
+}
+
+export const profiles = [
+  { name: 'LinkedIn', url: linkedInUrl },
   { name: 'GitHub', url: import.meta.env.VITE_GITHUB_URL },
-].filter((link) => link.url)
+]
+export const contactSocials = profiles.filter((link) => link.url)
 
 export const socials = [
   { name: 'Instagram', icon: '◎', url: import.meta.env.VITE_INSTAGRAM_URL },
@@ -29,10 +40,19 @@ export const sections = [
   { id: 'enfoque', label: 'Approach' },
   { id: 'sobre-mi', label: 'About me' },
   { id: 'proceso', label: 'Experience' },
+  { id: 'habilidades', label: 'Technical Skills' },
   { id: 'contacto', label: 'Contact' },
 ] as const
 
+export const skills = [
+  { category: 'Tools & Cloud', technologies: ['Git', 'Vite', 'AWS'] },
+  { category: 'Testing', technologies: ['Cypress'] },
+  { category: 'Frameworks', technologies: ['Angular', 'Vue.js', 'Nuxt'] },
+  { category: 'Languages', technologies: ['TypeScript', 'JavaScript', 'HTML', 'CSS'] },
+]
+
 export const experience: {
+  education?: boolean
   commitLabel: string
   image: string
   company: string
@@ -84,6 +104,7 @@ export const experience: {
       'I contributed to the Vue.js and Nuxt frontend, then added Cypress tests during my internship.',
   },
   {
+    education: true,
     image: educationImage,
     company: 'IES Saladillo',
     commitLabel: 'git init',

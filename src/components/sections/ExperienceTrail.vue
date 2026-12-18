@@ -61,7 +61,7 @@ const trail = segments.join(' ')
       </defs>
       <rect width="800" height="600" fill="url(#survey)" opacity=".48" />
       <circle cx="570" cy="169" r="127" fill="url(#sunrise)" />
-      <g stroke="var(--color-paper)" stroke-width="3">
+      <g stroke="var(--color-surface)" stroke-width="3">
         <path v-for="i in 12" :key="i" :d="`M430 ${154 + i * 10}h280`" />
       </g>
       <g v-once stroke-linejoin="round">
@@ -198,6 +198,7 @@ const trail = segments.join(' ')
   border-radius: 100%;
 }
 .print > span {
+  color: var(--color-ink);
   --sole: var(--color-paper);
   display: grid;
   place-items: center;
@@ -242,7 +243,7 @@ const trail = segments.join(' ')
   width: 100%;
   transform-origin: 82% 92%;
   transition: transform 0.35s var(--ease-out);
-  filter: drop-shadow(0 0 2px var(--color-paper));
+  filter: drop-shadow(0 0 1px var(--color-paper));
 }
 .trailhead .year {
   right: auto;
@@ -321,7 +322,6 @@ const trail = segments.join(' ')
 }
 .future:is(:hover, :focus-visible) .tag {
   background: var(--color-powder-blush);
-  color: var(--color-ink);
 }
 @container (width < 560px) {
   .invite {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" preserveAspectRatio="none">
+  <path id="ridge" d="M-1 88 C18 90 14 99 32 96 S51 81 68 86 S82 95 101 90 V201 H-1Z"/>
+  <use href="#ridge" y="-1" fill="none" stroke="black" stroke-width=".25"/>
+  <use href="#ridge" y="-2" fill="none" stroke="black" stroke-width=".15"/>
+</svg>

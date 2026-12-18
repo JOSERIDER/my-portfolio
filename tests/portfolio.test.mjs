@@ -19,6 +19,7 @@ before(async () => {
       'import.meta.env.VITE_CONTACT_EMAIL': JSON.stringify('portfolio@example.test'),
       'import.meta.env.VITE_CONTACT_FORM_ENDPOINT': JSON.stringify('https://forms.example.test'),
       'import.meta.env.VITE_LINKEDIN_URL': JSON.stringify('https://linkedin.example.test/profile'),
+      'import.meta.env.VITE_CV_URL': JSON.stringify('/cv.pdf'),
       'import.meta.env.VITE_GITHUB_URL': JSON.stringify('https://github.example.test/profile'),
     },
   })
@@ -54,9 +55,123 @@ async function visit(t, path, options = {}) {
 }
 
 for (const width of [390, 1280]) {
-  test(`process leads directly to contact at ${width}px`, async (t) => {
+  test(`hero shows the profile and links at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport: { width, height: 844 } })
+    const hero = page.locator('#inicio')
+    await hero.getByText('Frontend Engineer', { exact: true }).waitFor()
+    await hero.getByText('5+ years of experience · Spain').waitFor()
+    const linkedin = hero.getByRole('link', { name: /linkedin/i })
+    assert.equal(await linkedin.getAttribute('href'), 'https://linkedin.example.test/profile')
+    await linkedin.click({ trial: true })
+    await page.route('**/cv.pdf', (route) =>
+      route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' }),
+    )
+    const download = page.waitForEvent('download')
+    await hero.getByRole('link', { name: /download cv/i }).click()
+    assert.equal((await download).suggestedFilename(), 'cv.pdf')
+  })
+
+  test(`quick overview preserves the section and restores menu focus at ${width}px`, async (t) => {
+    const page = await visit(t, '/#contacto', { viewport: { width, height: 640 } })
+    const menu = page.getByRole('button', { name: 'Menu' })
+    const panel = page.getByRole('dialog', { name: 'Quick overview' })
+    await menu.click()
+    const position = await page.evaluate(() => window.scrollY)
+    assert.equal(await page.locator('#links a[download]').getAttribute('href'), '/cv.pdf')
+    await page.getByRole('button', { name: /quick overview/i }).click()
+    await panel.locator('button:focus').waitFor()
+    assert.equal(await panel.locator('ol li').count(), 5)
+    assert.match(await panel.locator('ol li').first().innerText(), /NextPort.AI\s+2025 – Now/)
+    assert.equal(
+      await panel.getByRole('link', { name: 'Email' }).getAttribute('href'),
+      'mailto:portfolio@example.test',
+    )
+    await panel.locator('a[download]').click({ trial: true })
+    assert.ok(await panel.evaluate((el) => el.scrollWidth === el.clientWidth))
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'hidden' })
+    assert.ok(await menu.evaluate((el) => el === document.activeElement))
+    assert.equal(await page.evaluate(() => window.scrollY), position)
+    await menu.click()
+    await page.getByRole('button', { name: /quick overview/i }).click()
+    await panel.getByRole('button', { name: 'Close overview' }).click()
+    await panel.waitFor({ state: 'hidden' })
+  })
+
+  test(`technical skills are readable from the menu at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport: { width, height: 844 } })
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await menu.click()
+    await page.getByRole('link', { name: /Technical Skills/ }).click()
+    await page.waitForURL('**/#habilidades')
+    const skills = page.getByRole('region', { name: 'Technical Skills' })
+    assert.deepEqual(await skills.locator('dt span:last-child').allTextContents(), [
+      'Tools & Cloud',
+      'Testing',
+      'Frameworks',
+      'Languages',
+    ])
+    await skills.getByText(/TypeScript/).waitFor()
+    assert.ok(
+      await skills.locator('dd').evaluateAll((items) =>
+        items.every((item) => {
+          const rect = item.getBoundingClientRect()
+          return (
+            rect.left >= 0 &&
+            rect.right <= window.innerWidth &&
+            item.scrollWidth <= item.clientWidth
+          )
+        }),
+      ),
+    )
+    await menu.click()
+    await page.locator('#links a[href="#habilidades"][aria-current="location"]').waitFor()
+  })
+
+  test(`the trail and mountain stay aligned in both directions at ${width}px`, async (t) => {
+    const page = await visit(t, '/#habilidades', {
+      viewport: { width, height: 844 },
+      reducedMotion: 'no-preference',
+    })
+    const skills = page.locator('#habilidades')
+    const trail = page.getByRole('group', { name: 'Career trail' })
+    const moveTo = (progress) =>
+      skills.evaluate((section, fraction) => {
+        window.scrollBy({
+          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
+          behavior: 'instant',
+        })
+      }, progress)
+
+    for (const destination of [0, 1]) {
+      await moveTo(0.45)
+      await trail.waitFor()
+      await page.waitForFunction(() => {
+        const map = document.querySelector('#proceso .map').getBoundingClientRect()
+        const relief = document.querySelector('#habilidades .survey')
+        const bounds = relief.getBoundingClientRect()
+        return (
+          window.getComputedStyle(relief).clipPath.startsWith('circle(') &&
+          Math.abs(map.left - bounds.left) < 1 &&
+          Math.abs(map.top - bounds.top) < 1 &&
+          Math.abs(map.width - bounds.width) < 1
+        )
+      })
+      await moveTo(destination)
+      if (destination === 0) {
+        await trail
+          .getByRole('button', { name: /IES Saladillo/, pressed: true })
+          .click({ trial: true })
+      } else {
+        await trail.waitFor({ state: 'hidden' })
+        await skills.getByText(/TypeScript/).waitFor()
+      }
+    }
+  })
+
+  test(`experience shortcut reaches contact at ${width}px`, async (t) => {
     const page = await visit(t, '/#proceso', { viewport: { width, height: 844 } })
-    await page.locator('#proceso + #contacto:last-child form').waitFor()
+    await page.locator('#proceso + #habilidades + #contacto:last-child form').waitFor()
     assert.equal(await page.locator('video, form select').count(), 0)
     const cards = page.locator('#proceso li')
     const count = await cards.count()
@@ -111,8 +226,10 @@ for (const width of [390, 1280]) {
         document.querySelector('#contacto form').getBoundingClientRect().top < window.innerHeight,
     )
     assert.deepEqual(
-      await page.locator('#links a').evaluateAll((links) => links.map((link) => link.hash)),
-      ['#inicio', '#enfoque', '#sobre-mi', '#proceso', '#contacto'],
+      await page
+        .locator('#links a[href^="#"]')
+        .evaluateAll((links) => links.map((link) => link.hash)),
+      ['#inicio', '#enfoque', '#sobre-mi', '#proceso', '#habilidades', '#contacto'],
     )
   })
 }
@@ -174,13 +291,27 @@ test('contact validates fields and submits to the configured endpoint', async (t
 
 for (const width of [390, 1280]) {
   test(`About me shows the portrait and English profile at ${width}px`, async (t) => {
-    const page = await visit(t, '/#sobre-mi', { viewport: { width, height: 844 } })
+    const page = await visit(t, '/#sobre-mi', {
+      viewport: { width, height: 844 },
+      hasTouch: width === 390,
+    })
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     const portrait = page.getByAltText('Portrait of Jose Alvarez')
     await portrait.waitFor()
     assert.equal(await portrait.evaluate((img) => img.naturalWidth), 724)
-    const bio = await page.getByText('5 years of experience').boundingBox()
+    const bio = await page.getByText('over five years of experience').boundingBox()
     assert.ok(bio && bio.y >= 0 && bio.y + bio.height <= 844 && bio.x + bio.width <= width)
+    const photo = page.getByRole('button', { name: 'Show off-the-clock photo' })
+    if (width === 390) await photo.tap()
+    else await photo.hover()
+    assert.equal(await photo.getAttribute('aria-pressed'), 'true')
+    assert.ok(await photo.getByAltText(/sunset/).evaluate((img) => img.naturalWidth > 0))
+    await photo.press('Space')
+    assert.equal(await photo.getAttribute('aria-pressed'), 'false')
+    assert.deepEqual(await page.locator('#inicio dd').allTextContents(), ['5+', '5'])
+    const about = page.locator('#inicio .bio')
+    await about.getByRole('link', { name: /linkedin/i }).click({ trial: true })
+    await about.getByRole('link', { name: /download cv/i }).click({ trial: true })
   })
 }
 

@@ -30,7 +30,7 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 </script>
 <template>
   <div
-    class="absolute inset-0 overflow-hidden text-paper"
+    class="absolute inset-0 overflow-hidden bg-surface text-paper"
     :class="[phase, { returning }]"
     :style="{ '--travel': travel }"
   >
@@ -99,7 +99,12 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 </template>
 <style scoped>
 .sky {
-  --sky-gradient: linear-gradient(#0b192e 0%, #24344ac9 26%, #b0727266 47%, #ffb490 63%);
+  --sky-gradient: linear-gradient(
+    var(--color-surface) 8%,
+    #101521de 26%,
+    #b0727266 47%,
+    #ffb490 63%
+  );
   background:
     var(--sky-gradient),
     url('@/assets/hero/portada-nubes.webp') center/cover;
@@ -165,7 +170,12 @@ const clock = new Intl.DateTimeFormat('en-GB', {
   filter: brightness(0.5) contrast(1.15);
 }
 .shade {
-  background: linear-gradient(transparent 46%, #14253c4a 55%, #111f35b5 70%, #091424 94%);
+  background: linear-gradient(
+    transparent 46%,
+    #14253c4a 55%,
+    #111f35b5 70%,
+    var(--color-surface) 94%
+  );
 }
 .trail {
   inset: 60% 0 15%;
@@ -315,11 +325,13 @@ path {
     translate 0.95s ease-in,
     opacity 0.4s 0.5s;
 }
-.sunrise {
-  background: #13263e;
-}
 .sunrise .sky {
-  --sky-gradient: linear-gradient(#193754 0%, #456689ba 26%, #dda09466 47%, #ffbf97 63%);
+  --sky-gradient: linear-gradient(
+    var(--color-surface) 8%,
+    #192636cf 26%,
+    #dda09466 47%,
+    #ffbf97 63%
+  );
   transform: scale(1.08) translateY(calc(-3% * var(--travel)));
 }
 .sunrise .stars {
@@ -352,7 +364,7 @@ path {
   translate: 0 calc(6svh * var(--travel));
 }
 .sunrise .shade {
-  background: linear-gradient(transparent 61%, #2c4965a6 72%, #102136 96%);
+  background: linear-gradient(transparent 61%, #2c4965a6 72%, var(--color-surface) 96%);
 }
 .sunrise .runner,
 .sunrise .trail,

@@ -12,13 +12,13 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
   <UiScrollScene
     id="proceso"
     v-slot="{ progress, stopIndex, scrollToStop }"
-    class="relative -mt-[100svh] bg-paper"
+    class="relative -mt-[100svh] bg-surface"
     :stops="stops"
     :height="100 + (count - 1) * 50 + 'svh'"
   >
     <div class="wrap expedition">
       <div class="intro">
-        <h2 class="caption text-accent">Experience</h2>
+        <h2 class="caption text-icy-aqua">Experience</h2>
         <p class="motto font-display font-medium tracking-tight">Still climbing.</p>
         <p class="lead font-sans">
           Every commit has brought me here.
@@ -26,12 +26,9 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
           There's still so much to explore.
         </p>
       </div>
-      <ExperienceTrail
-        class="terrain"
-        :progress="progress"
-        :active="stopIndex"
-        @select="scrollToStop"
-      />
+      <div class="terrain">
+        <ExperienceTrail :progress="progress" :active="stopIndex" @select="scrollToStop" />
+      </div>
       <ol aria-live="polite">
         <li
           v-for="(job, i) in experience"
@@ -49,7 +46,7 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
               class="rounded-xl"
             />
             <div>
-              <div class="flex gap-2 items-center text-accent text-sm mb-1">
+              <div class="flex gap-2 items-center text-icy-aqua text-sm mb-1">
                 <svg
                   width="16"
                   height="18"
@@ -70,7 +67,7 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
           </div>
           <h3 class="font-display font-medium tracking-tight">{{ job.company }}</h3>
           <p class="font-sans font-medium">{{ job.role }}</p>
-          <p class="description font-sans text-blue-slate">{{ job.description }}</p>
+          <p class="description font-sans text-paper/75">{{ job.description }}</p>
         </li>
       </ol>
       <div class="controls flex items-center gap-3">
@@ -113,6 +110,7 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
   font-size: clamp(15px, 1.25vw, 18px);
 }
 .terrain {
+  width: 100%;
   grid-area: 1/2/4/3;
   align-self: center;
 }
@@ -147,6 +145,7 @@ h3 {
 }
 .controls button:hover:enabled {
   background: var(--color-icy-aqua);
+  color: var(--color-ink);
 }
 .controls button:disabled {
   opacity: 0.3;

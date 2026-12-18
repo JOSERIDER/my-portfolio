@@ -33,16 +33,17 @@ The Tailwind theme and local variable fonts are in [main.css](src/assets/main.cs
 | Component     | Usage                                                                                                                 |
 | ------------- | --------------------------------------------------------------------------------------------------------------------- |
 | UiActionPill  | Supply href for a link or type and a click handler for a button. The default slot supplies its label.                 |
-| UiSocialLinks | Use compact for the social links in the hero and footer, or omit it to include the email link.                        |
+| UiSocialLinks | Use compact for the social links in the footer, or omit it to include the email link.                                 |
 | UiScrollScene | Set the height and stops. The slot exposes scroll progress, the active stop index and a function to scroll to a stop. |
 
 The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue). Section IDs, social links and career milestones live in [portfolio.ts](src/data/portfolio.ts).
 
 ## Content and integrations
 
-Configure the contact section in `.env.local` for development or set the variables in your hosting environment before building the site.
+Configure the hero and contact section in `.env.local` for development or set the variables in your hosting environment before building the site.
 
-- `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. Each configured URL enables its button.
+- `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. LinkedIn also appears in the hero.
+- `VITE_CV_URL` enables the download in the hero, menu and quick overview. For a PDF in `public/cv.pdf`, use `/cv.pdf`. The hero, menu and quick overview show inactive labels for unconfigured links.
 - `VITE_CONTACT_FORM_ENDPOINT` enables direct submission to a public form handler. Configure the handler to accept a form-encoded `POST` with `name`, `email` and `message`, deliver it to your inbox, and show a result or redirect back to the site.
 - `VITE_CONTACT_EMAIL` enables email links. If only the email address is set, the form opens a draft in the visitor’s email app.
 

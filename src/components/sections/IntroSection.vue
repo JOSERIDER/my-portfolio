@@ -1,10 +1,20 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import MountainScene from '@/components/ui/MountainScene.vue'
 import UiScrollScene from '@/components/ui/UiScrollScene.vue'
-import UiSocialLinks from '@/components/ui/UiSocialLinks.vue'
+import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
+import { experience, profile } from '@/data/portfolio'
 import { ramp } from '@/utils/animation'
 
 defineProps<{ day: number }>()
+const companyCount = new Set(experience.filter((job) => !job.education).map((job) => job.company))
+  .size
+const offDuty = ref(false)
+
+function previewPhoto(event: PointerEvent) {
+  if (event.pointerType === 'mouse') offDuty.value = true
+}
+
 const reveal = (progress: number) => ramp(progress, 0.44, 0.55)
 const doors = (progress: number) => ramp(progress, 0.72, 0.95)
 
@@ -52,22 +62,22 @@ function coverStyle(progress: number) {
             :style="{ opacity: 1 - ramp(progress, 0, 0.025) }"
             :inert="progress >= 0.025"
           >
-            <div class="flex gap-2 flex-col">
-              <p>Frontend Developer</p>
-              <UiSocialLinks compact :class="{ 'pointer-events-auto': progress < 0.025 }" />
-            </div>
-            <div class="flex flex-col gap-2 text-right">
-              <p class="hidden desk:block">Portfolio 2026</p>
+            <div>
+              <p>{{ profile.role }}</p>
               <p>
-                Scroll
-                <span class="inline-block scroll-hint">↓</span>
+                {{ profile.years }} years
+                <span class="max-desk:sr-only">of experience</span>
+                · Spain
               </p>
+            </div>
+            <div class="items-end" :class="{ 'pointer-events-auto': progress < 0.025 }">
+              <UiProfileLinks />
             </div>
           </div>
           <div class="aura"></div>
         </div>
         <div
-          class="absolute inset-0 grid place-items-center bg-charcoal px-gutter text-paper"
+          class="absolute inset-0 grid place-items-center bg-surface px-gutter text-paper"
           :style="{ opacity: ramp(progress, 0.14, 0.21) }"
         >
           <div class="max-w-[1060px]" :style="{ opacity: 1 - reveal(progress) }">
@@ -90,45 +100,74 @@ function coverStyle(progress: number) {
           </div>
         </div>
       </div>
-      <div class="absolute inset-0 flex [perspective:1600px]" :style="coverStyle(progress)">
-        <div
-          v-for="side in [-1, 1]"
-          :key="side"
-          class="relative w-1/2 overflow-hidden desk:bg-ink first:origin-left origin-right"
-          :style="{ transform: 'rotateY(' + -side * doors(progress) * 95 + 'deg)' }"
+      <div
+        class="about absolute inset-0 grid text-paper [perspective:1600px] desk:grid-cols-2"
+        :style="coverStyle(progress)"
+        :class="{ 'pointer-events-auto': progress >= 0.52 && progress <= 0.74 }"
+        :inert="progress < 0.52 || progress > 0.74"
+      >
+        <button
+          type="button"
+          class="relative overflow-hidden origin-left bg-black focus-visible:-outline-offset-4"
+          aria-label="Show off-the-clock photo"
+          :aria-pressed="offDuty"
+          :style="{ transform: 'rotateY(' + doors(progress) * 95 + 'deg)' }"
+          @pointerenter="previewPhoto"
+          @pointerleave="$event.pointerType === 'mouse' && (offDuty = false)"
+          @click="offDuty = !offDuty"
         >
           <img
             src="../../assets/about-me/sobre-mi.webp"
-            :alt="side === -1 ? 'Portrait of Jose Alvarez' : ''"
-            class="absolute h-full w-[100vw] max-w-none object-cover object-[center_25%] desk:w-full desk:object-[center_30%]"
-            :class="{ 'right-0 desk:hidden': side === 1 }"
+            alt="Portrait of Jose Alvarez"
+            class="portrait absolute inset-0 size-full object-cover object-[center_30%]"
           />
-          <div
-            v-if="side === 1"
-            class="absolute inset-0 bg-ink/80 border-l-2 border-paper max-desk:hidden"
-          ></div>
-        </div>
+          <img
+            src="../../assets/about-me/off-the-clock.webp"
+            alt="Watching the sunset from a hillside lookout"
+            class="outdoors absolute inset-0 size-full object-cover object-[40%_center]"
+          />
+          <span
+            class="caption absolute bottom-3 left-gutter flex items-center gap-2 rounded-full bg-charcoal/80 px-3 py-1.5 desk:bottom-8"
+          >
+            <span aria-hidden="true">⇄</span>
+            {{ offDuty ? 'Off the clock' : 'On the clock' }}
+          </span>
+        </button>
         <div
-          class="absolute inset-0 flex items-end desk:items-center desk:justify-end text-paper max-desk:bg-linear-to-t max-desk:from-ink max-desk:via-ink/70 max-desk:via-35%"
-          :style="{ opacity: 1 - ramp(progress, 0.7, 0.76) }"
+          class="bio origin-right overflow-y-auto bg-ink px-gutter desk:border-l desk:border-paper/30"
+          :style="{ transform: 'rotateY(' + -doors(progress) * 95 + 'deg)' }"
         >
           <div
-            class="p-gutter desk:w-1/2 desk:p-[5vw] pb-12"
-            :class="{ 'pointer-events-auto': progress > 0.52 && progress < 0.74 }"
-            :inert="progress < 0.52 || progress > 0.74"
+            class="mx-auto max-w-[52ch] font-display"
+            :style="{ opacity: 1 - ramp(progress, 0.7, 0.76) }"
           >
-            <h2 class="heading mb-5">About me</h2>
-            <div class="font-display text-[clamp(15px,1.15vw,19px)] max-w-[46ch] space-y-4 mb-8">
-              <p>
-                I’m Jose Alvarez, a frontend developer with 5 years of experience building websites
-                and web apps. I turn designs into reusable components that work across screen sizes.
-              </p>
-              <p>
-                I pay close attention to the details people notice when something goes wrong, from a
-                form that loses their input to a menu they can’t reach with a keyboard.
-              </p>
+            <h2 class="heading">About me</h2>
+            <p>
+              I’m Jose Alvarez, a Frontend Engineer based in southern Spain with over five years of
+              experience building digital products.
+            </p>
+            <p>
+              I’ve led frontend development, built a dashboard from scratch and deployed it on AWS.
+              I’ve also worked with designers to build a reusable component library. My main tools
+              are Angular, Vue and TypeScript.
+            </p>
+            <p>
+              Outside of work, you’ll probably find me running a new trail in the mountains. It’s
+              where I switch off, challenge myself and recharge.
+            </p>
+            <dl class="flex gap-12 border-t border-paper/25 pt-[var(--gap)]">
+              <div
+                v-for="(value, label) in { Years: profile.years, Companies: companyCount }"
+                :key="label"
+                class="flex flex-col-reverse"
+              >
+                <dt class="caption font-mono text-light-blue">{{ label }}</dt>
+                <dd class="text-[clamp(26px,4svh,42px)] font-medium leading-tight">{{ value }}</dd>
+              </div>
+            </dl>
+            <div class="caption font-mono flex gap-7 text-icy-aqua">
+              <UiProfileLinks />
             </div>
-            <UiSocialLinks />
           </div>
         </div>
       </div>
@@ -139,6 +178,64 @@ function coverStyle(progress: number) {
 <style scoped>
 .story {
   --intro-height: 525svh;
+}
+.about {
+  grid-template-rows: minmax(0, 1fr);
+}
+.outdoors {
+  mask: url('@/assets/about-me/contour.svg') center top / 100% 260% no-repeat;
+  transition: mask-position 750ms var(--ease-out);
+}
+[aria-pressed='true'] .outdoors {
+  mask-position: center bottom;
+}
+.bio {
+  --gap: clamp(12px, 2svh, 24px);
+  display: grid;
+  align-items: safe center;
+  padding-block: 4svh;
+  font-size: clamp(15px, min(1.35vw, 2.4svh), 20px);
+  line-height: 1.45;
+}
+.bio > div {
+  display: grid;
+  gap: var(--gap);
+}
+@media (width < 900px) {
+  .about {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .bio {
+    --gap: clamp(8px, 1.4svh, 16px);
+    max-height: 72svh;
+    padding-block: 2.5svh;
+    font-size: clamp(14px, 1.85svh, 17px);
+    line-height: 1.35;
+  }
+}
+@media (width < 900px) and (height < 680px) {
+  .portrait {
+    object-fit: contain;
+  }
+}
+@media (min-aspect-ratio: 3/2) and (height < 540px) {
+  .about {
+    grid-template-columns: 35% 65%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .bio {
+    --gap: 8px;
+    max-height: none;
+    padding: 60px 3vw 12px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .bio > div {
+    max-width: 68ch;
+  }
+  .bio h2 {
+    font-size: 26px;
+  }
 }
 .approach-phrase {
   --palette-edge: var(--palette-progress);
@@ -177,22 +274,18 @@ function coverStyle(progress: number) {
   height: 180%;
   background: linear-gradient(
     var(--color-powder-blush),
-    var(--color-charcoal) var(--fade-stop, 14%)
+    var(--color-surface) var(--fade-stop, 14%)
   );
   border-radius: 50% 50% 0 0/16% 10% 0 0;
   filter: blur(clamp(30px, 4vw, 75px));
 }
-.scroll-hint {
-  animation: nudge 2.2s ease-in-out infinite;
+.details > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 24px;
 }
-@keyframes nudge {
-  0%,
-  100% {
-    transform: translateY(-1px);
-  }
-  50% {
-    transform: translateY(3px);
-  }
+.details :deep(a:hover) {
+  color: var(--color-icy-aqua);
 }
 @media (width<900px) {
   .story {

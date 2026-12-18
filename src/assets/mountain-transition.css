@@ -1,0 +1,147 @@
+@supports (animation-timeline: view()) and (timeline-scope: --crossing) {
+  @media (prefers-reduced-motion: no-preference) {
+    .crossing {
+      timeline-scope: --crossing;
+    }
+    .crossing #habilidades {
+      view-timeline: --crossing block 0 calc(100% - 100svh);
+    }
+    .crossing #proceso > .sticky {
+      overflow: visible;
+    }
+    .crossing .expedition > :not(.terrain),
+    .crossing #habilidades > :not(.diagram),
+    .crossing .diagram dl,
+    .crossing .marker,
+    .crossing .map,
+    .crossing .survey {
+      transform-origin: top left;
+      animation: carry-trail linear both;
+      animation-timeline: --crossing;
+      animation-range: cover 0px cover 100svh;
+    }
+    .crossing .survey {
+      animation-name: uncover-relief;
+      background: var(--color-surface);
+    }
+    .crossing .survey::after {
+      content: '';
+      position: absolute;
+      inset: -110%;
+      pointer-events: none;
+      background: repeating-radial-gradient(
+        circle at 52% 37%,
+        transparent 0 11px,
+        var(--color-icy-aqua) 12px 13px
+      );
+      animation: survey-lines linear both;
+      animation-timeline: --crossing;
+      animation-range: cover 26svh cover 75svh;
+    }
+    .crossing .expedition > :not(.terrain) {
+      animation-name: leave-trail;
+    }
+    .crossing #habilidades > :not(.diagram),
+    .crossing .diagram dl {
+      animation-name: enter-skills;
+      pointer-events: var(--skills-events, auto);
+    }
+    .crossing .diagram dl {
+      --shift: calc(-1 * var(--crossing-x));
+    }
+    @media (width >= 900px) {
+      .crossing .diagram dl {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .crossing .skill {
+        pointer-events: var(--skills-events, auto);
+      }
+    }
+    .crossing .marker {
+      animation-name: show-markers;
+      animation-range: cover 74svh cover 98svh;
+    }
+  }
+}
+
+@keyframes carry-trail {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  48% {
+    opacity: 1;
+  }
+  65%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  100% {
+    transform: translate(var(--crossing-x), var(--crossing-y)) scale(var(--crossing-scale));
+  }
+}
+@keyframes uncover-relief {
+  0% {
+    transform: translate(calc(-1 * var(--crossing-x)), calc(-1 * var(--crossing-y)))
+      scale(calc(1 / var(--crossing-scale)));
+  }
+  0%,
+  26% {
+    clip-path: circle(0% at 56% 9%);
+  }
+  75%,
+  100% {
+    clip-path: circle(135% at 56% 9%);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes survey-lines {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.14;
+  }
+}
+@keyframes leave-trail {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  21%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  100% {
+    translate: 0 100svh;
+  }
+}
+@keyframes enter-skills {
+  0% {
+    translate: var(--shift, 0px) calc(-1 * var(--crossing-y));
+  }
+  0%,
+  69% {
+    opacity: 0;
+    --skills-events: none;
+  }
+  100% {
+    translate: 0 0;
+    opacity: 1;
+    --skills-events: auto;
+  }
+}
+@keyframes show-markers {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

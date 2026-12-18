@@ -26,6 +26,7 @@
   --color-icy-aqua: #b8f2e6;
   --color-light-blue: #aed9e0;
   --color-blue-slate: #5e6472;
+  --color-surface: #1b2b31;
   --color-charcoal: #1a1a1c;
   --color-paper: color-mix(in srgb, var(--color-icy-aqua) 18%, var(--color-white));
   --color-ink: color-mix(in srgb, var(--color-blue-slate) 45%, var(--color-black));
@@ -38,7 +39,7 @@
 }
 @layer base {
   body {
-    @apply bg-paper text-ink font-mono text-[15px] leading-[1.55] antialiased overflow-x-clip;
+    @apply bg-surface text-paper font-mono text-[15px] leading-[1.55] antialiased overflow-x-clip;
   }
   button,
   summary,

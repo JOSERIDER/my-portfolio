@@ -3,7 +3,10 @@ import { ref, watch, nextTick } from 'vue'
 import { numberLabel } from '@/utils/formatting'
 import { sections } from '@/data/portfolio'
 import UiActionPill from '@/components/ui/UiActionPill.vue'
+import UiCvLink from '@/components/ui/UiCvLink.vue'
+import QuickOverview from './QuickOverview.vue'
 
+const overview = ref<InstanceType<typeof QuickOverview>>()
 const open = ref(false)
 const trigger = ref<HTMLButtonElement>()
 const active = ref('inicio')
@@ -22,6 +25,11 @@ async function close() {
   open.value = false
   await nextTick()
   trigger.value?.focus({ preventScroll: true })
+}
+
+async function showOverview() {
+  await close()
+  overview.value?.show()
 }
 
 function handleFocusOut(event: FocusEvent) {
@@ -57,7 +65,7 @@ watch(open, (isOpen, _, onCleanup) => {
     <nav
       aria-label="Sections"
       class="floating bg-charcoal text-paper overflow-hidden rounded-[20px] transition-[width,height] duration-500 ease-out"
-      :class="open ? 'w-[min(300px,92vw)] h-[min(277px,90svh)]' : 'w-[100px] h-10'"
+      :class="open ? 'w-[min(300px,92vw)] h-[min(419px,90svh)]' : 'w-[100px] h-10'"
     >
       <button
         ref="trigger"
@@ -95,7 +103,7 @@ watch(open, (isOpen, _, onCleanup) => {
           :key="id"
           :href="'#' + id"
           :aria-current="active === id ? 'location' : undefined"
-          class="flex items-center rounded-xl h-[45px] px-2 font-sans text-[17px] tracking-tight font-medium hover:font-bold last:bg-paper/10"
+          class="flex items-center rounded-xl h-[45px] px-2 font-sans text-[17px] tracking-tight font-medium hover:font-bold last-of-type:bg-paper/10"
           @click="open = false"
         >
           <span class="text-light-blue text-xs font-mono w-10">{{ numberLabel(i) }}</span>
@@ -104,6 +112,18 @@ watch(open, (isOpen, _, onCleanup) => {
             {{ active === id ? '●' : '' }}
           </span>
         </a>
+        <div class="mt-2 border-t border-paper/20 pt-2 caption">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            class="flex w-full items-center justify-between h-10 px-2 hover:text-icy-aqua"
+            @click="showOverview"
+          >
+            Quick overview
+            <span aria-hidden="true">↗</span>
+          </button>
+          <UiCvLink class="flex items-center justify-between h-10 px-2" />
+        </div>
       </div>
     </nav>
     <UiActionPill
@@ -114,6 +134,7 @@ watch(open, (isOpen, _, onCleanup) => {
       Contact
     </UiActionPill>
   </header>
+  <QuickOverview ref="overview" />
 </template>
 
 <style scoped>

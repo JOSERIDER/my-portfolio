@@ -19,7 +19,7 @@ function submit(event: SubmitEvent) {
     class="wrap grid min-h-svh content-center py-24"
   >
     <div
-      class="mx-auto grid w-full max-w-[1080px] gap-8 border-t border-blue-slate/25 pt-8 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desk:gap-16 desk:pt-12"
+      class="mx-auto grid w-full max-w-[1080px] gap-8 border-t border-paper/25 pt-8 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desk:gap-16 desk:pt-12"
     >
       <div>
         <h2
@@ -39,7 +39,7 @@ function submit(event: SubmitEvent) {
             :href="profile.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-3 rounded-full border border-blue-slate/40 px-4 font-sans text-sm font-medium transition-colors hover:border-ink hover:bg-icy-aqua"
+            class="inline-flex min-h-11 items-center gap-3 rounded-full border border-paper/40 px-4 font-sans text-sm font-medium transition-colors hover:border-icy-aqua hover:bg-icy-aqua hover:text-ink"
           >
             {{ profile.name }}
             <span aria-hidden="true">↗</span>
@@ -70,12 +70,12 @@ function submit(event: SubmitEvent) {
           <UiActionPill type="submit">
             {{ contactFormEndpoint ? 'Send message' : 'Open email draft' }}
           </UiActionPill>
-          <p v-if="!contactFormEndpoint" class="font-sans text-sm text-blue-slate">
+          <p v-if="!contactFormEndpoint" class="font-sans text-sm text-paper/75">
             Opens in your email app.
           </p>
         </div>
       </form>
-      <p v-else class="self-center font-sans text-blue-slate">Email contact coming soon.</p>
+      <p v-else class="self-center font-sans text-paper/75">Email contact coming soon.</p>
     </div>
   </section>
 </template>
@@ -89,6 +89,6 @@ label {
 
 input,
 textarea {
-  @apply mt-2 block w-full rounded-xl border border-blue-slate/40 bg-white px-4 py-3 text-base font-normal;
+  @apply mt-2 block w-full rounded-xl border border-paper/40 bg-charcoal px-4 py-3 text-base font-normal;
 }
 </style>
