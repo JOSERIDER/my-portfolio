@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/Inter-Variable.woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('/fonts/InterTight-Variable-latin.woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@theme {
+  --font-display: 'Inter Tight', sans-serif;
+  --font-mono: 'Geist Mono', monospace;
+  --font-sans: Inter, sans-serif;
+  --color-powder-blush: #ffa69e;
+  --color-vanilla-cream: #faf3dd;
+  --color-icy-aqua: #b8f2e6;
+  --color-light-blue: #aed9e0;
+  --color-blue-slate: #5e6472;
+  --color-charcoal: #1a1a1c;
+  --color-paper: color-mix(in srgb, var(--color-icy-aqua) 18%, var(--color-white));
+  --color-ink: color-mix(in srgb, var(--color-blue-slate) 45%, var(--color-black));
+  --color-accent: color-mix(in srgb, var(--color-icy-aqua) 42%, var(--color-black));
+  --shadow-floating: 0 10px 28px --alpha(var(--color-ink) / 14%);
+  --shadow-page: 0 35px 60px --alpha(var(--color-ink) / 24%);
+  --spacing-gutter: clamp(18px, 4vw, 56px);
+  --breakpoint-desk: 900px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@layer base {
+  body {
+    @apply bg-paper text-ink font-mono text-[15px] leading-[1.55] antialiased overflow-x-clip;
+  }
+  button,
+  summary,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  ::selection {
+    @apply bg-icy-aqua text-ink;
+  }
+}
+@utility wrap {
+  @apply mx-auto w-full max-w-[1440px] px-gutter;
+}
+@utility heading {
+  @apply font-display font-medium uppercase tracking-[-.045em] leading-[.92] text-[clamp(32px,3.8vw,72px)];
+}
+@utility caption {
+  @apply uppercase text-[12px] leading-[1.45] tracking-[.02em];
+}
+@utility glass {
+  @apply rounded-[24px] border border-light-blue bg-icy-aqua/65 shadow-xl shadow-blue-slate/10 backdrop-blur-xl;
+}
+@utility floating {
+  @apply bg-icy-aqua/95 text-ink shadow-floating backdrop-blur-xl;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.65em) rotate(3deg);
+    filter: blur(7px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    .heading {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

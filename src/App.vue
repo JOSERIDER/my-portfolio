@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import SiteMenu from '@/components/layout/SiteMenu.vue'
+import IntroSection from '@/components/sections/IntroSection.vue'
+import ProcessSection from '@/components/sections/ProcessSection.vue'
+import ContactSection from '@/components/sections/ContactSection.vue'
+import SiteFooter from '@/components/layout/SiteFooter.vue'
+
+const entrance = !location.hash
+</script>
+
+<template>
+  <a href="#main" class="fixed -top-20 focus:top-2 z-50 floating rounded-full p-3">
+    Skip to content
+  </a>
+  <SiteMenu />
+  <main
+    id="main"
+    :class="{ reveal: entrance }"
+    class="relative z-10 rounded-b-[38px] bg-paper shadow-page"
+  >
+    <IntroSection />
+    <ProcessSection />
+    <ContactSection />
+  </main>
+  <SiteFooter />
+</template>
+
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.reveal) {
+    background: var(--color-charcoal);
+  }
+  .reveal {
+    animation: expand 1.3s 0.15s cubic-bezier(0.76, 0, 0.24, 1) backwards;
+  }
+  body:has(.reveal) #app > header,
+  body:has(.reveal) footer {
+    animation: arrive 0.5s 1.4s var(--ease-out) backwards;
+  }
+}
+@keyframes expand {
+  from {
+    clip-path: inset(14px calc(50% - 120px) calc(100% - 54px) round 20px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+</style>
