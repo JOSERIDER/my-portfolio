@@ -143,3 +143,131 @@
     opacity: 1;
   }
 }
+
+/* The map and the 3D model use the same intermediate camera frame. */
+.beneath .map {
+  animation-name: enter-terrain;
+  --markers: clamp(0, 1 - var(--journey) * 6, 1);
+  --rock: clamp(0, 2.7 - var(--journey) * 10, 1);
+  --route: clamp(0, 3 - var(--journey) * 13, 1);
+  --sun: clamp(0, 3 - var(--journey) * 4, 1);
+}
+.beneath .map > svg > .signal {
+  transform-origin: 142px 574px;
+  opacity: clamp(0, min(var(--journey) * 120, 1.3 - var(--journey) * 14), 1);
+  scale: calc(0.2 + var(--journey) * 25);
+}
+.beneath .map > svg > .spark {
+  opacity: clamp(0, min(var(--journey) * 100, (0.15 - var(--journey)) * 90), 1);
+  stroke-dashoffset: calc(-1 + var(--journey) * 7);
+}
+.beneath .map > svg > .summit-spark {
+  opacity: clamp(0, min((var(--journey) - 0.14) * 100, (0.21 - var(--journey)) * 100), 1);
+  stroke-dashoffset: calc(3 - var(--journey) * 20);
+}
+.beneath .survey {
+  background: transparent;
+  animation-name: raise-terrain;
+  clip-path: circle(110%);
+  pointer-events: none;
+}
+.beneath .survey::after {
+  display: none;
+}
+.beneath .survey .strata {
+  display: block;
+  opacity: clamp(0, var(--journey) * 10 - 1.5, 1);
+  pointer-events: var(--pick, none);
+}
+.beneath .survey .relief {
+  transform: none;
+  pointer-events: none;
+}
+.beneath .survey .layer img {
+  display: none;
+}
+.beneath .diagram :is(.layer, .skill) {
+  animation: none;
+  --level: calc(24% + var(--index) * 20%);
+}
+.beneath .diagram .skill::before {
+  width: calc(72% - 1.5vw - 5px);
+  transform-origin: left;
+  scale: clamp(0, (var(--journey) - 0.76 - var(--index) * 0.025) * 8, 1) 1;
+}
+.beneath .diagram .highlight::before {
+  background: linear-gradient(90deg, #ff8577, #fff, #ff8577);
+  background-size: 200%;
+  box-shadow: 0 0 8px #ff8577;
+  animation: transmit 0.85s ease-out;
+}
+@keyframes transmit {
+  to {
+    background-position: 200%;
+  }
+}
+@keyframes enter-terrain {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(var(--center-x), var(--center-y)) scale(var(--center-scale));
+  }
+  68% {
+    opacity: 1;
+    transform: translate(var(--center-x), calc(var(--center-y) + 18svh)) scale(var(--center-scale));
+  }
+  74%,
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+  100% {
+    transform: translate(var(--crossing-x), var(--crossing-y)) scale(var(--crossing-scale));
+  }
+}
+@keyframes raise-terrain {
+  0% {
+    transform: translate(calc(-1 * var(--crossing-x)), calc(-1 * var(--crossing-y)))
+      scale(calc(1 / var(--crossing-scale)));
+  }
+  50% {
+    transform: translate(
+        calc(var(--center-x) - var(--crossing-x)),
+        calc(var(--center-y) - var(--crossing-y))
+      )
+      scale(calc(var(--center-scale) / var(--crossing-scale)));
+  }
+  68% {
+    transform: translate(
+        calc(var(--center-x) - var(--crossing-x)),
+        calc(var(--center-y) - var(--crossing-y) + 18svh)
+      )
+      scale(calc(var(--center-scale) / var(--crossing-scale)));
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+.beneath .diagram .marker {
+  left: 68%;
+}
+
+.beneath #habilidades > :not(.diagram),
+.beneath .diagram dl {
+  animation-name: finish-ascent;
+}
+@keyframes finish-ascent {
+  0%,
+  84% {
+    opacity: 0;
+    translate: 0 -16svh;
+    --skills-events: none;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    --skills-events: auto;
+  }
+}

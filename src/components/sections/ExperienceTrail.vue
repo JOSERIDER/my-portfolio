@@ -22,7 +22,11 @@ const segments = [
   'M298 383 C271 448 211 372 191 424',
   'M191 424 C180 467 256 480 236 520 S173 548 142 574',
 ]
-const trail = segments.join(' ')
+// A single subpath lets the pulse run continuously across the milestones.
+const trail = segments
+  .map((segment, i) => (i ? segment.slice(segment.indexOf('C')) : segment))
+  .join(' ')
+const summit = 'M500 182 C502 144 421 169 435 122 Q444 90 483 69'
 </script>
 
 <template>
@@ -96,7 +100,7 @@ const trail = segments.join(' ')
         stroke-linecap="round"
         stroke-width="3.5"
       >
-        <path d="M500 182 C502 144 421 169 435 122 Q444 90 483 69" />
+        <path :d="summit" />
         <path d="M500 182 C500 146 566 174 555 125 Q553 112 532 101" />
         <path d="M436 135 Q430 108 360 110" />
       </g>
@@ -113,6 +117,35 @@ const trail = segments.join(' ')
         stroke="#fff"
         stroke-width="3"
         fill="none"
+      />
+      <circle
+        class="signal"
+        cx="142"
+        cy="574"
+        r="20"
+        fill="none"
+        stroke="#ffa69e"
+        stroke-width="3"
+      />
+      <path
+        class="spark"
+        :d="trail"
+        fill="none"
+        stroke="#fff4cb"
+        stroke-width="9"
+        stroke-linecap="round"
+        pathLength="1"
+        stroke-dasharray=".065 2"
+      />
+      <path
+        class="summit-spark"
+        :d="summit"
+        fill="none"
+        stroke="#ffb490"
+        stroke-width="7"
+        stroke-linecap="round"
+        pathLength="1"
+        stroke-dasharray=".2 1.3"
       />
     </svg>
     <a
@@ -176,6 +209,10 @@ const trail = segments.join(' ')
 .map > svg > :is(rect, g, path),
 .map > :is(button, a) {
   opacity: var(--markers, 1);
+}
+.map > svg > :is(.signal, .spark, .summit-spark) {
+  opacity: 0;
+  filter: drop-shadow(0 0 7px #ff8577);
 }
 .map > svg > .relief {
   opacity: var(--rock, 1);

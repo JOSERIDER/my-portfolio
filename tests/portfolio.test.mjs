@@ -234,6 +234,64 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('the 3D scan hands off to interactive strata and respects motion changes', async (t) => {
+  const page = await visit(t, '/#habilidades', {
+    reducedMotion: 'no-preference',
+    viewport: { width: 1280, height: 844 },
+  })
+  const canvas = page.locator('.strata')
+  const supported = await page.evaluate(
+    () => !!document.createElement('canvas').getContext('webgl2'),
+  )
+  if (!supported) return t.skip('WebGL 2 unavailable')
+  await canvas.waitFor()
+  await page.waitForFunction(() => document.querySelector('.strata').width > 600)
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1,
+  )
+  const skills = page.locator('#habilidades')
+  for (const progress of [0.54, 0.73, 0.54, 1]) {
+    await skills.evaluate(
+      (section, fraction) =>
+        window.scrollBy({
+          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
+          behavior: 'instant',
+        }),
+      progress,
+    )
+    await page.waitForFunction(
+      (p) =>
+        Math.abs(
+          parseFloat(document.querySelector('main').style.getPropertyValue('--journey')) - p,
+        ) < 0.002,
+      progress,
+    )
+    const box = await canvas.boundingBox()
+    assert.ok(box && box.x >= -1 && box.x + box.width <= 1281)
+    if (progress === 0.54) assert.ok(Math.abs(box.x + box.width / 2 - 640) < 1)
+  }
+  await skills.getByText('Testing', { exact: true }).hover()
+  await page.locator('.layer.highlight').getByText('02').waitFor({ state: 'attached' })
+  const box = await canvas.boundingBox()
+  await page.mouse.move(box.x + box.width * 0.56, box.y + box.height * 0.2)
+  await page.locator('.skill.highlight').getByText('Tools & Cloud').waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await canvas.waitFor({ state: 'hidden' })
+  await page.locator('.layer img').first().waitFor()
+})
+
+test('skills retain all four illustrated layers without WebGL', async (t) => {
+  const page = await visit(t, '/#habilidades')
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.strata')
+    canvas.getContext('2d')
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForLoadState('networkidle')
+  assert.equal(await page.locator('.layer img:visible').count(), 4)
+  assert.equal(await page.locator('.strata:visible').count(), 0)
+})
+
 test('home defers distant images and the menu tracks the selected section', async (t) => {
   const page = await visit(t, '/')
   const images = await page.evaluate(() =>

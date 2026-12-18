@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import { useMountainTransition } from '@/composables/useMountainTransition'
 import mountain from '@/assets/strata.webp'
 import { skills } from '@/data/portfolio'
 import { numberLabel } from '@/utils/formatting'
@@ -15,6 +16,7 @@ const seams = [
 ]
 const active = ref<number>()
 const tilt = ref(0)
+const { pick } = useMountainTransition(useTemplateRef<HTMLElement>('skillsSection'), active, tilt)
 
 function rotate(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return
@@ -26,6 +28,7 @@ function rotate(event: PointerEvent) {
 <template>
   <section
     id="habilidades"
+    ref="skillsSection"
     aria-labelledby="skills-title"
     class="wrap grid min-h-svh content-center pt-18 pb-12"
   >
@@ -41,6 +44,12 @@ function rotate(event: PointerEvent) {
     <div class="diagram" @pointermove="rotate" @pointerleave="tilt = 0">
       <div class="mountain" aria-hidden="true" :style="{ '--tilt': tilt + 'deg' }">
         <div class="survey absolute inset-0">
+          <canvas
+            class="strata absolute inset-0 size-full"
+            @pointermove="pick"
+            @pointerdown="pick"
+            @pointerleave="active = undefined"
+          />
           <div class="relief absolute inset-0">
             <svg class="absolute size-0">
               <defs>
@@ -103,6 +112,10 @@ function rotate(event: PointerEvent) {
 </template>
 
 <style scoped>
+.strata {
+  display: none;
+}
+
 .diagram {
   position: relative;
   margin-top: 1.5rem;
