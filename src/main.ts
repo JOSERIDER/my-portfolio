@@ -1,5 +1,5 @@
 import './assets/main.css'
-import favicon from './assets/ja.svg?raw'
+import favicon from './assets/branding/ja.svg?raw'
 
 import { createApp } from 'vue'
 import App from './App.vue'

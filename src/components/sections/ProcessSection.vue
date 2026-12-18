@@ -57,7 +57,7 @@ function activeStep(progress: number) {
           <img
             loading="lazy"
             decoding="async"
-            :src="'/assets/img/proceso/' + job.image + '.png'"
+            :src="job.image"
             alt=""
             width="64"
             height="64"

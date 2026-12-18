@@ -42,13 +42,14 @@ const stack = featuredVideos.map((video, index) => {
           aria-label="Open gallery"
           @click="openGallery"
         >
-          <img
+          <video
             v-for="{ video, style } in stack"
             :key="video.url"
-            loading="lazy"
-            decoding="async"
-            :src="video.poster"
-            alt=""
+            preload="metadata"
+            muted
+            playsinline
+            :src="video.url"
+            aria-hidden="true"
             class="absolute inset-0 size-full object-cover rounded-2xl shadow-xl transition-transform duration-700 ease-out group-hover:[translate:var(--offset)_0]"
             :style="style"
           />
@@ -82,12 +83,13 @@ const stack = featuredVideos.map((video, index) => {
           :class="index === selectedIndex ? 'hidden' : ''"
           @click="selectedIndex = index"
         >
-          <img
-            loading="lazy"
-            decoding="async"
+          <video
+            preload="metadata"
+            muted
+            playsinline
             class="w-[9vw] aspect-[3/4] rounded-xl object-cover hover:scale-105 transition"
-            :src="video.poster"
-            :alt="video.brand"
+            :src="video.url"
+            :aria-label="video.brand"
           />
         </button>
         <div

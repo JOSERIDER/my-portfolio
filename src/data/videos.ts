@@ -148,7 +148,6 @@ const catalog = [
 export const videos = catalog.map((video) => ({
   ...video,
   url: `https://angelluiscreator.com/assets/video/${video.id}.mp4`,
-  poster: `/assets/img/portadas/${video.id}.webp`,
 }))
 
 export type Video = (typeof videos)[number]

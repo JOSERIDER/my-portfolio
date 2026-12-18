@@ -1,3 +1,9 @@
+import nextportImage from '@/assets/experience/nextport.png'
+import frogedImage from '@/assets/experience/froged.png'
+import diviloImage from '@/assets/experience/divilo.png'
+import kairosImage from '@/assets/experience/kairos.png'
+import kaikooImage from '@/assets/experience/kaikoo.png'
+
 export const email = import.meta.env.VITE_CONTACT_EMAIL || ''
 
 export const socials = [
@@ -27,14 +33,14 @@ export const experience: {
   description: string
 }[] = [
   {
-    image: 'nextport',
+    image: nextportImage,
     company: 'NextPort.AI',
     role: 'Angular Frontend Engineer',
     period: 'Sep 2025 – Present',
     description: 'I build web interfaces with Angular while working from Algeciras.',
   },
   {
-    image: 'froged',
+    image: frogedImage,
     company: 'FROGED',
     role: 'Frontend Engineer',
     period: 'Mar 2024 – Sep 2025',
@@ -42,7 +48,7 @@ export const experience: {
       'I worked with designers to build a reusable UI library and turned the Angular app into a PWA.',
   },
   {
-    image: 'divilo',
+    image: diviloImage,
     company: 'Divilo',
     role: 'Frontend Engineer',
     period: 'Sep 2023 – Jan 2024',
@@ -50,14 +56,14 @@ export const experience: {
       'I built the web dashboard from scratch with Vue.js and TypeScript and deployed it on AWS.',
   },
   {
-    image: 'kairos',
+    image: kairosImage,
     company: 'Kairós Digital Solutions',
     role: 'Frontend Web Developer',
     period: 'Jul 2021 – Sep 2023',
     description: 'I led frontend development at Wegow, building web apps with Vue.js and Nuxt.',
   },
   {
-    image: 'kaikoo',
+    image: kaikooImage,
     company: 'Kaikoo',
     role: 'Frontend Developer',
     period: 'Dec 2020 – Jun 2021',

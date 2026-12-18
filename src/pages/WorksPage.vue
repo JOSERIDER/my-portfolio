@@ -75,11 +75,12 @@ function changeCategory(direction: -1 | 1) {
             @click="selectedIndex = i"
           >
             {{ numberLabel(i) }}
-            <img
-              loading="lazy"
-              decoding="async"
-              :src="video.poster"
-              alt=""
+            <video
+              preload="metadata"
+              muted
+              playsinline
+              :src="video.url"
+              aria-hidden="true"
               class="rounded-md w-14 h-9 object-cover"
             />
             {{ video.brand }}

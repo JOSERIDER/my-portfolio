@@ -33,13 +33,14 @@ function posterSize(progress: number) {
           class="relative [contain:strict] overflow-hidden rounded-xl"
           :style="posterSize(progress)"
         >
-          <img
+          <video
             v-for="(video, index) in pricingVideos"
             :key="video.id"
-            loading="lazy"
-            decoding="async"
-            :src="video.poster"
-            alt=""
+            preload="metadata"
+            muted
+            playsinline
+            :src="video.url"
+            aria-hidden="true"
             class="absolute inset-0 size-full object-cover transition-opacity duration-300"
             :class="progress < index * 0.145 ? 'opacity-0' : 'opacity-100'"
           />

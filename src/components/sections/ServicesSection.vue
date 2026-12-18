@@ -7,12 +7,10 @@ import { ramp } from '@/utils/animation'
 const services = [
   {
     name: 'UI development',
-    image: 'ugc',
     body: 'I build responsive pages and web apps, connect them to your API and handle loading, empty and error states.',
   },
   {
     name: 'Frontend reviews',
-    image: 'filmmaking',
     body: 'I trace slow interactions, test keyboard navigation and review component code. You get a list of fixes ranked by their impact on users.',
   },
 ]
@@ -38,16 +36,7 @@ function serviceTransform(progress: number, index: number) {
       class="absolute inset-0 grid place-items-center px-gutter pointer-events-none"
       :style="{ transform: serviceTransform(progress, i) }"
     >
-      <article
-        class="glass pointer-events-auto grid grid-cols-1 desk:grid-cols-2 w-full max-w-[720px] p-3 bg-icy-aqua/75"
-      >
-        <img
-          loading="lazy"
-          decoding="async"
-          :src="'/assets/img/' + service.image + '.webp'"
-          alt=""
-          class="rounded-2xl object-cover w-full h-[28svh] desk:h-auto desk:aspect-square"
-        />
+      <article class="glass pointer-events-auto w-full max-w-[720px] p-3 bg-icy-aqua/75">
         <div class="p-4 desk:p-6 flex flex-col items-start">
           <span class="caption opacity-60">{{ numberLabel(i) }}</span>
           <h3 class="heading text-3xl mt-4 mb-3">{{ service.name }}</h3>

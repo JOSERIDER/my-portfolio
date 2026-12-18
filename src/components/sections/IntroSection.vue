@@ -44,55 +44,49 @@ function coverStyle(progress: number) {
         class="absolute inset-0 overflow-hidden"
         :style="{ opacity: 1 - ramp(progress, 0.69, 0.8) }"
       >
-        <picture>
-          <source
-            media="(min-aspect-ratio: 1/1)"
-            srcset="/assets/img/portada-montanas-panoramica.webp"
-          />
+        <div
+          class="landscape absolute inset-0"
+          :style="{
+            '--travel': ramp(progress, 0, 0.145),
+            '--mist': ramp(progress, 0.055, 0.2),
+          }"
+        >
           <img
-            class="absolute inset-0 size-full object-cover object-[50%_33%]"
-            src="/assets/img/portada-montanas.webp"
+            class="clouds absolute inset-0 size-full object-cover"
+            src="../../assets/hero/portada-nubes.webp"
+            fetchpriority="high"
+            alt=""
+          />
+          <h1
+            class="name absolute inset-x-0 text-center whitespace-nowrap font-display font-medium"
+          >
+            Jose Alvarez
+          </h1>
+          <img
+            class="peaks absolute left-1/2 max-w-none"
+            src="../../assets/hero/portada-montanas-overlay.webp"
             fetchpriority="high"
             alt="Rocky mountain peaks rising through mist"
           />
-        </picture>
-        <div
-          class="caption absolute inset-x-gutter top-[124px] desk:top-[37%] desk:-translate-y-1/2 flex justify-between text-[10.5px] desk:text-[12px] desk:leading-[1.45]"
-        >
           <div
-            class="grid w-full grid-cols-[auto_1fr] text-right desk:text-left desk:flex desk:flex-col desk:gap-[18px]"
+            class="details caption absolute inset-x-gutter flex justify-between text-[10.5px] desk:text-[12px]"
+            :style="{ opacity: 1 - ramp(progress, 0, 0.025) }"
+            :inert="progress >= 0.025"
           >
-            <h1
-              class="row-span-2 text-left font-display font-medium tracking-[-.045em] leading-[1.02] text-[min(9.4vw,52px)] desk:text-[clamp(36px,4.4vw,84px)]"
-            >
-              Jose
-              <br />
-              Alvarez
-            </h1>
-            <p class="mt-[.5em] desk:mt-0">Frontend Developer</p>
-            <UiSocialLinks
-              compact
-              class="justify-self-end self-end mb-[1.5vw] desk:self-start desk:mb-0 desk:-mt-1"
-              :class="{ 'pointer-events-auto': progress < 0.12 }"
-              :inert="progress >= 0.12"
-            />
+            <div class="flex w-full justify-between gap-2 desk:w-auto desk:flex-col">
+              <p>Frontend Developer</p>
+              <UiSocialLinks compact :class="{ 'pointer-events-auto': progress < 0.025 }" />
+            </div>
+            <div class="hidden desk:flex flex-col gap-2 text-right">
+              <p>Portfolio 2026</p>
+              <p>
+                Scroll
+                <span class="inline-block scroll-hint">↓</span>
+              </p>
+            </div>
           </div>
-          <div class="hidden desk:flex flex-col justify-between text-right pt-[.9em]">
-            <p>
-              Portfolio
-              <br />
-              2026
-            </p>
-            <p class="whitespace-nowrap">
-              Scroll
-              <span class="inline-block scroll-hint">↓</span>
-            </p>
-          </div>
+          <div class="aura"></div>
         </div>
-        <div
-          class="aura"
-          :style="{ transform: 'translateY(' + -ramp(progress, 0, 0.2) * 120 + 'svh)' }"
-        ></div>
         <div
           class="absolute inset-0 grid place-items-center bg-charcoal px-gutter text-paper"
           :style="{ opacity: ramp(progress, 0.14, 0.21) }"
@@ -106,7 +100,7 @@ function coverStyle(progress: number) {
               class="font-display font-medium uppercase text-[min(9.8vw,5svh)] desk:text-[clamp(22px,2.5vw,38px)] tracking-[-.035em] leading-[1.08]"
             >
               <img
-                src="/assets/img/sobre-mi.webp"
+                src="../../assets/about-me/sobre-mi.webp"
                 alt=""
                 class="inline-block h-[.92em] object-[center_32%] rounded-md object-cover align-baseline"
                 :style="thumbnailStyle(progress)"
@@ -130,7 +124,7 @@ function coverStyle(progress: number) {
           :style="{ transform: 'rotateY(' + -side * doors(progress) * 95 + 'deg)' }"
         >
           <img
-            src="/assets/img/sobre-mi.webp"
+            src="../../assets/about-me/sobre-mi.webp"
             :alt="side === -1 ? 'Portrait of Jose Alvarez' : ''"
             class="absolute h-full w-[100vw] max-w-none object-cover object-[center_25%] desk:w-full desk:object-[center_30%]"
             :class="{ 'right-0 desk:hidden': side === 1 }"
@@ -172,7 +166,33 @@ function coverStyle(progress: number) {
 .story {
   --intro-height: 525svh;
 }
+.landscape {
+  --title-size: min(18.1vw, 42svh);
+  --title-center: max(26svh, 70px + var(--title-size) * 0.4);
+}
+.clouds {
+  transform: scale(1.08) translateY(calc(-3% * var(--travel)));
+}
+.name {
+  top: var(--title-center);
+  font-size: var(--title-size);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  transform: translateY(calc(-50% + 44svh * var(--travel)));
+}
+.peaks {
+  width: max(100%, 120svh);
+  top: calc(var(--title-center) + var(--title-size) * 0.4 + max(2svh, 8svh - 5vw));
+  transform-origin: 50% 32.5%;
+  transform: translate(-50%, calc(-32.5% - 14svh * var(--travel)))
+    scale(calc(1 + 0.23 * var(--travel)));
+}
+.details {
+  transform: translateY(calc(24svh * var(--travel)));
+  top: calc(var(--title-center) + var(--title-size) * 0.44 + 2svh);
+}
 .aura {
+  transform: translateY(calc(-120svh * var(--mist)));
   position: absolute;
   inset: 76% -7% auto;
   height: 180%;
