@@ -6,6 +6,12 @@ import kairosImage from '@/assets/experience/kairos.png'
 import kaikooImage from '@/assets/experience/kaikoo.png'
 
 export const email = import.meta.env.VITE_CONTACT_EMAIL || ''
+export const contactFormEndpoint = import.meta.env.VITE_CONTACT_FORM_ENDPOINT || ''
+
+export const contactSocials = [
+  { name: 'LinkedIn', url: import.meta.env.VITE_LINKEDIN_URL },
+  { name: 'GitHub', url: import.meta.env.VITE_GITHUB_URL },
+].filter((link) => link.url)
 
 export const socials = [
   { name: 'Instagram', icon: '◎', url: import.meta.env.VITE_INSTAGRAM_URL },

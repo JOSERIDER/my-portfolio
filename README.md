@@ -28,7 +28,7 @@ The Tailwind theme and local variable fonts are in [main.css](src/assets/main.cs
 
 ## Components
 
-[App.vue](src/App.vue) composes the section components and transfers the selected plan to the contact form. The [UI library](src/components/ui) uses Vue single-file components with typed props and slots.
+[App.vue](src/App.vue) composes the section components. The [UI library](src/components/ui) uses Vue single-file components with typed props and slots.
 
 | Component       | Usage                                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -36,7 +36,7 @@ The Tailwind theme and local variable fonts are in [main.css](src/assets/main.cs
 | UiTabGroup      | Bind a numeric v-model and pass labels with name and short fields. The default slot renders the active panel.                  |
 | UiAccordionList | Pass items with question, category and answer properties.                                                                      |
 | UiVideoPlayer   | Pass a Video and key it by URL to reset playback when the selection changes.                                                   |
-| UiSocialLinks   | Use compact for the hero or omit it for the full contact links.                                                                |
+| UiSocialLinks   | Use compact for the social links in the hero and footer, or omit it to include the email link. |
 | UiScrollScene   | Set height in svh. Its scoped slot receives progress from 0 to 1. The stops array supplies discrete frames for reduced motion. |
 
 The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue). Section IDs and social links live in [portfolio.ts](src/data/portfolio.ts). Edit [pricing.ts](src/data/pricing.ts) for plans and [videos.ts](src/data/videos.ts) for the gallery. The featured stack and pricing slideshow reference video IDs, which also identify the matching MP4 and WebP files.
@@ -45,6 +45,10 @@ The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue)
 
 The portfolio includes sample pricing, metrics and imagery. MP4s still load from the reference host.
 
-Set `VITE_CONTACT_EMAIL` in `.env.local` to enable the form and email links. The form validates fields in the browser and opens a mailto draft. Without a recipient it displays “Contacto próximamente”. The browser tests use a separate build with a test address.
+Configure the contact section in `.env.local` for development or set the variables in your hosting environment before building the site.
+
+- `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. Each configured URL enables its button.
+- `VITE_CONTACT_FORM_ENDPOINT` enables direct submission to a public form handler. Configure the handler to accept a form-encoded `POST` with `name`, `email` and `message`, deliver it to your inbox, and show a result or redirect back to the site.
+- `VITE_CONTACT_EMAIL` enables email links. If only the email address is set, the form opens a draft in the visitor’s email app.
 
 Optional links appear when their URLs are configured through `VITE_INSTAGRAM_URL`, `VITE_TIKTOK_URL`, `VITE_LEGAL_URL`, `VITE_PRIVACY_URL` and `VITE_COOKIES_URL`.

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import SiteMenu from '@/components/layout/SiteMenu.vue'
 import IntroSection from '@/components/sections/IntroSection.vue'
 import ProcessSection from '@/components/sections/ProcessSection.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 
+const day = ref(0)
 const entrance = !location.hash
 </script>
 
@@ -18,11 +20,11 @@ const entrance = !location.hash
     :class="{ reveal: entrance }"
     class="relative z-10 rounded-b-[38px] bg-paper shadow-page"
   >
-    <IntroSection />
+    <IntroSection :day="day" />
     <ProcessSection />
     <ContactSection />
   </main>
-  <SiteFooter />
+  <SiteFooter @night="day++" />
 </template>
 
 <style>

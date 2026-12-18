@@ -1,21 +1,16 @@
 <script setup lang="ts">
+import MountainScene from '@/components/ui/MountainScene.vue'
 import UiScrollScene from '@/components/ui/UiScrollScene.vue'
 import UiSocialLinks from '@/components/ui/UiSocialLinks.vue'
 import { ramp } from '@/utils/animation'
 
-const phrase = 'I build fast, accessible interfaces that feel natural on any screen.'.split(' ')
-
+defineProps<{ day: number }>()
 const reveal = (progress: number) => ramp(progress, 0.44, 0.55)
 const doors = (progress: number) => ramp(progress, 0.72, 0.95)
 
 function thumbnailStyle(progress: number) {
   const scale = ramp(progress, 0.405, 0.44)
   return { width: `${scale * 1.6}em`, marginRight: `${scale * 0.22}em` }
-}
-
-function wordOpacity(progress: number, index: number) {
-  const start = 0.21 + index * 0.008
-  return 0.15 + 0.85 * ramp(progress, start, start + 0.03)
 }
 
 function coverStyle(progress: number) {
@@ -48,38 +43,21 @@ function coverStyle(progress: number) {
         <div
           class="landscape absolute inset-0"
           :style="{
-            '--travel': ramp(progress, 0, 0.145),
             '--mist': ramp(progress, 0.055, 0.2),
           }"
         >
-          <img
-            class="clouds absolute inset-0 size-full object-cover"
-            src="../../assets/hero/portada-nubes.webp"
-            fetchpriority="high"
-            alt=""
-          />
-          <h1
-            class="name absolute inset-x-0 text-center whitespace-nowrap font-display font-medium"
-          >
-            Jose Alvarez
-          </h1>
-          <img
-            class="peaks absolute left-1/2 max-w-none"
-            src="../../assets/hero/portada-montanas-overlay.webp"
-            fetchpriority="high"
-            alt="Rocky mountain peaks rising through mist"
-          />
+          <MountainScene :key="day" phase="sunrise" :travel="ramp(progress, 0, 0.145)" />
           <div
-            class="details caption absolute inset-x-gutter flex justify-between text-[10.5px] desk:text-[12px]"
+            class="details text-paper caption absolute inset-x-gutter flex justify-between text-[10.5px] desk:text-[12px]"
             :style="{ opacity: 1 - ramp(progress, 0, 0.025) }"
             :inert="progress >= 0.025"
           >
-            <div class="flex w-full justify-between gap-2 desk:w-auto desk:flex-col">
+            <div class="flex gap-2 flex-col">
               <p>Frontend Developer</p>
               <UiSocialLinks compact :class="{ 'pointer-events-auto': progress < 0.025 }" />
             </div>
-            <div class="hidden desk:flex flex-col gap-2 text-right">
-              <p>Portfolio 2026</p>
+            <div class="flex flex-col gap-2 text-right">
+              <p class="hidden desk:block">Portfolio 2026</p>
               <p>
                 Scroll
                 <span class="inline-block scroll-hint">↓</span>
@@ -98,7 +76,8 @@ function coverStyle(progress: number) {
               My focus
             </div>
             <p
-              class="font-display font-medium uppercase text-[min(9.8vw,5svh)] desk:text-[clamp(22px,2.5vw,38px)] tracking-[-.035em] leading-[1.08]"
+              class="approach-phrase font-display font-medium uppercase text-[min(9.8vw,5svh)] desk:text-[clamp(22px,2.5vw,38px)] tracking-[-.035em] leading-[1.08]"
+              :style="{ '--palette-progress': `${ramp(progress, 0.21, 0.44) * 104}%` }"
             >
               <img
                 src="../../assets/about-me/sobre-mi.webp"
@@ -106,13 +85,7 @@ function coverStyle(progress: number) {
                 class="inline-block h-[.92em] object-[center_32%] rounded-md object-cover align-baseline"
                 :style="thumbnailStyle(progress)"
               />
-              <span
-                v-for="(word, i) in phrase"
-                :key="i"
-                :style="{ opacity: wordOpacity(progress, i) }"
-              >
-                {{ word + ' ' }}
-              </span>
+              I build fast, accessible interfaces that feel natural on any screen.
             </p>
           </div>
         </div>
@@ -167,35 +140,40 @@ function coverStyle(progress: number) {
 .story {
   --intro-height: 525svh;
 }
-.landscape {
-  --title-size: min(18.1vw, 42svh);
-  --title-center: max(26svh, 70px + var(--title-size) * 0.4);
+.approach-phrase {
+  --palette-edge: var(--palette-progress);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--palette-edge) - 4%),
+      color-mix(in srgb, var(--color-charcoal) 85%, var(--color-paper)) var(--palette-edge)
+    ),
+    linear-gradient(
+      90deg,
+      var(--color-powder-blush),
+      var(--color-vanilla-cream),
+      var(--color-icy-aqua),
+      var(--color-light-blue),
+      color-mix(in srgb, var(--color-blue-slate) 65%, var(--color-paper)),
+      color-mix(in srgb, var(--color-charcoal) 42%, var(--color-paper))
+    );
+  background-clip: text;
+  color: transparent;
 }
-.clouds {
-  transform: scale(1.08) translateY(calc(-3% * var(--travel)));
-}
-.name {
-  top: var(--title-center);
-  font-size: var(--title-size);
-  line-height: 1;
-  letter-spacing: -0.045em;
-  transform: translateY(calc(-50% + 44svh * var(--travel)));
-}
-.peaks {
-  width: max(100%, 120svh);
-  top: calc(var(--title-center) + var(--title-size) * 0.4 + max(2svh, 8svh - 5vw));
-  transform-origin: 50% 32.5%;
-  transform: translate(-50%, calc(-32.5% - 14svh * var(--travel)))
-    scale(calc(1 + 0.23 * var(--travel)));
+@media (prefers-reduced-motion: reduce) {
+  .approach-phrase {
+    --palette-edge: 104%;
+  }
 }
 .details {
-  transform: translateY(calc(24svh * var(--travel)));
-  top: calc(var(--title-center) + var(--title-size) * 0.44 + 2svh);
+  bottom: 4%;
+  border-top: 1px solid #ffffff38;
+  padding-top: 20px;
 }
 .aura {
-  transform: translateY(calc(-120svh * var(--mist)));
+  transform: translateY(calc(-156svh * var(--mist)));
   position: absolute;
-  inset: 76% -7% auto;
+  inset: 112% -7% auto;
   height: 180%;
   background: linear-gradient(
     var(--color-powder-blush),
@@ -221,7 +199,7 @@ function coverStyle(progress: number) {
     --intro-height: 475svh;
   }
   .aura {
-    inset: 72% -35% auto;
+    inset: 112% -35% auto;
     filter: blur(38px);
     --fade-stop: 12%;
   }

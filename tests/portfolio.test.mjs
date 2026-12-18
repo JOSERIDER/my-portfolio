@@ -3,6 +3,7 @@ import process from 'node:process'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
+import { URLSearchParams } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
 
@@ -14,7 +15,12 @@ let baseURL
 before(async () => {
   await build({
     build: { outDir },
-    define: { 'import.meta.env.VITE_CONTACT_EMAIL': JSON.stringify('portfolio@example.test') },
+    define: {
+      'import.meta.env.VITE_CONTACT_EMAIL': JSON.stringify('portfolio@example.test'),
+      'import.meta.env.VITE_CONTACT_FORM_ENDPOINT': JSON.stringify('https://forms.example.test'),
+      'import.meta.env.VITE_LINKEDIN_URL': JSON.stringify('https://linkedin.example.test/profile'),
+      'import.meta.env.VITE_GITHUB_URL': JSON.stringify('https://github.example.test/profile'),
+    },
   })
 
   const canary = '/Applications/Google Chrome Canary.app'
@@ -119,6 +125,39 @@ test('home defers distant images and the menu tracks the selected section', asyn
   await page.locator('button[aria-expanded="false"]:focus').waitFor()
 })
 
+test('contact validates fields and submits to the configured endpoint', async (t) => {
+  const page = await visit(t, '/#contacto', { viewport: { width: 390, height: 844 } })
+  const contact = page.getByRole('region', { name: 'Contact' })
+  const profiles = contact.getByRole('navigation', { name: 'Social profiles' })
+  assert.equal(await profiles.getByRole('link').count(), 2)
+  assert.equal(
+    await profiles.getByRole('link', { name: 'LinkedIn' }).getAttribute('href'),
+    'https://linkedin.example.test/profile',
+  )
+  assert.equal(
+    await profiles.getByRole('link', { name: 'GitHub' }).getAttribute('href'),
+    'https://github.example.test/profile',
+  )
+
+  const endpoint = 'https://forms.example.test/'
+  await page.route(endpoint, (route) => route.fulfill({ body: 'Message received' }))
+  const send = contact.getByRole('button', { name: 'Send message' })
+  await send.click()
+  await contact.locator('input[name="name"]:focus:invalid').waitFor()
+
+  await contact.getByLabel('Name').fill('Test Visitor')
+  await contact.getByLabel('Email').fill('visitor@example.test')
+  await contact.getByLabel('Message').fill('Hello & welcome\nHow are you?')
+  const [request] = await Promise.all([page.waitForRequest(endpoint), send.click()])
+  assert.equal(request.method(), 'POST')
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(request.postData())), {
+    name: 'Test Visitor',
+    email: 'visitor@example.test',
+    message: 'Hello & welcome\r\nHow are you?',
+  })
+  await page.getByText('Message received').waitFor()
+})
+
 for (const width of [390, 1280]) {
   test(`About me shows the portrait and English profile at ${width}px`, async (t) => {
     const page = await visit(t, '/#sobre-mi', { viewport: { width, height: 844 } })
@@ -161,3 +200,28 @@ test('reduced motion keeps the summit accessible until Back to top is selected',
   await page.getByRole('link', { name: 'Back to top' }).click()
   assert.equal(await page.evaluate(() => window.scrollY), 0)
 })
+
+for (const width of [390, 1366]) {
+  test(`sunrise starts the sunset trail at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport: { width, height: 844 } })
+    const dawn = page.locator('#inicio .sunrise')
+    const dusk = page.locator('footer .sunset')
+    assert.equal(await dawn.locator('h1').innerText(), 'Jose Alvarez')
+    assert.equal(await dawn.locator('.node').count(), 2)
+    assert.equal(await dusk.locator('.node').count(), 5)
+    assert.equal(
+      await dawn.locator('.trail path').first().getAttribute('d'),
+      await dusk.locator('.trail path').first().getAttribute('d'),
+    )
+    assert.match(await dawn.locator('.stamp').textContent(), /\d\d:\d\d · sunrise/)
+    assert.match(await dusk.locator('.stamp').textContent(), /\d\d:\d\d · sunset/)
+    const point = dawn.locator('.node').last()
+    await point.hover()
+    assert.equal(
+      await point.locator('.tag').evaluate((el) => window.getComputedStyle(el).opacity),
+      '1',
+    )
+    assert.ok((await dawn.locator('.sun').boundingBox()).x < width / 2)
+    assert.ok((await dusk.locator('.sun').boundingBox()).x > width / 2)
+  })
+}

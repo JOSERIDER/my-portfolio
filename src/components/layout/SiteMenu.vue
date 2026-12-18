@@ -72,7 +72,20 @@ watch(open, (isOpen, _, onCleanup) => {
         </span>
         <template v-else>
           Menu
-          <span class="size-[7px] rounded-full bg-powder-blush"></span>
+          <svg class="size-4 text-powder-blush -rotate-90" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" fill="currentColor" />
+            <circle
+              class="progress"
+              cx="8"
+              cy="8"
+              r="6.5"
+              stroke="currentColor"
+              fill="none"
+              pathLength="1"
+              stroke-dasharray="1"
+              stroke-dashoffset="1"
+            />
+          </svg>
         </template>
       </button>
       <div v-show="open" id="links" class="px-3 overflow-y-auto h-[calc(100%-40px)] pb-3">
@@ -100,3 +113,17 @@ watch(open, (isOpen, _, onCleanup) => {
     </UiActionPill>
   </header>
 </template>
+
+<style scoped>
+@supports (animation-timeline: scroll()) {
+  .progress {
+    animation: complete linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes complete {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+</style>

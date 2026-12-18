@@ -1,62 +1,94 @@
 <script setup lang="ts">
-import { email } from '@/data/portfolio'
+import { contactFormEndpoint, contactSocials, email } from '@/data/portfolio'
 import UiActionPill from '@/components/ui/UiActionPill.vue'
 
-function compose(event: SubmitEvent) {
-  if (!(event.currentTarget instanceof HTMLFormElement)) return
-  const data = new FormData(event.currentTarget)
-  const body = Array.from(data, ([key, value]) => `${key}: ${value}`).join('\n')
-  location.href = `mailto:${email}?subject=Project&body=${encodeURIComponent(body)}`
+function submit(event: SubmitEvent) {
+  if (contactFormEndpoint) return
+
+  event.preventDefault()
+  const data = new FormData(event.currentTarget as HTMLFormElement)
+  const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`
+  window.location.href = `mailto:${email}?subject=Portfolio%20inquiry&body=${encodeURIComponent(body)}`
 }
 </script>
 
 <template>
-  <section id="contacto" class="wrap flex flex-col items-center justify-center min-h-svh py-24">
-    <h2 class="heading text-[17vw] desk:text-[min(13.13vw,21svh)] tracking-[-.055em] -mb-[.32em]">
-      Contact
-    </h2>
-    <form
-      v-if="email"
-      class="glass bg-icy-aqua/40 w-full max-w-[760px] grid sm:grid-cols-2 gap-3 p-6"
-      @submit.prevent="compose"
+  <section
+    id="contacto"
+    aria-labelledby="contact-title"
+    class="wrap grid min-h-svh content-center py-24"
+  >
+    <div
+      class="mx-auto grid w-full max-w-[1080px] gap-8 border-t border-blue-slate/25 pt-8 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desk:gap-16 desk:pt-12"
     >
-      <h3 class="col-span-full font-display text-2xl tracking-tight">Get in touch</h3>
-      <label>
-        Name *
-        <input name="Name" required autocomplete="name" placeholder="Your name" />
-      </label>
-      <label>
-        Email *
-        <input
-          type="email"
-          name="Email"
-          required
-          autocomplete="email"
-          placeholder="you@company.com"
-        />
-      </label>
-      <label class="col-span-full">
-        Message *
-        <textarea required name="Details" rows="2" placeholder="How can I help?"></textarea>
-      </label>
-      <UiActionPill type="submit" class="col-span-full justify-center bg-icy-aqua">
-        Draft email
-      </UiActionPill>
-      <p class="caption col-span-full text-[11px] text-accent">
-        This opens a draft in your email app.
-      </p>
-    </form>
-    <p v-else class="mt-12">Contact details coming soon</p>
+      <div>
+        <h2
+          id="contact-title"
+          class="font-display text-[clamp(3.75rem,8vw,7.5rem)] leading-[.9] font-medium tracking-[-.065em]"
+        >
+          Contact
+        </h2>
+        <nav
+          v-if="contactSocials.length"
+          aria-label="Social profiles"
+          class="mt-6 flex flex-wrap gap-2"
+        >
+          <a
+            v-for="profile in contactSocials"
+            :key="profile.name"
+            :href="profile.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center gap-3 rounded-full border border-blue-slate/40 px-4 font-sans text-sm font-medium transition-colors hover:border-ink hover:bg-icy-aqua"
+          >
+            {{ profile.name }}
+            <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
+      </div>
+
+      <form
+        v-if="contactFormEndpoint || email"
+        :action="contactFormEndpoint || undefined"
+        method="post"
+        class="grid min-w-0 content-start gap-x-4 gap-y-5 sm:grid-cols-2"
+        @submit="submit"
+      >
+        <label>
+          Name
+          <input name="name" required autocomplete="name" />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" required autocomplete="email" />
+        </label>
+        <label class="col-span-full">
+          Message
+          <textarea name="message" rows="5" required></textarea>
+        </label>
+        <div class="col-span-full flex flex-wrap items-center gap-x-4 gap-y-3">
+          <UiActionPill type="submit">
+            {{ contactFormEndpoint ? 'Send message' : 'Open email draft' }}
+          </UiActionPill>
+          <p v-if="!contactFormEndpoint" class="font-sans text-sm text-blue-slate">
+            Opens in your email app.
+          </p>
+        </div>
+      </form>
+      <p v-else class="self-center font-sans text-blue-slate">Email contact coming soon.</p>
+    </div>
   </section>
 </template>
 
 <style scoped>
 @reference "../../assets/main.css";
+
 label {
-  @apply caption text-[11.5px] min-w-0;
+  @apply min-w-0 font-sans text-sm font-medium;
 }
+
 input,
 textarea {
-  @apply block w-full mt-1 rounded-xl border border-blue-slate/75 bg-paper placeholder:text-blue-slate py-3 px-4 text-[13px] uppercase placeholder:uppercase;
+  @apply mt-2 block w-full rounded-xl border border-blue-slate/40 bg-white px-4 py-3 text-base font-normal;
 }
 </style>
