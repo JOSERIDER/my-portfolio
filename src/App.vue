@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef, onMounted } from 'vue'
+import { inject } from '@vercel/analytics'
 import { useExpedition } from '@/composables/useExpedition'
 import SiteMenu from '@/components/layout/SiteMenu.vue'
 import IntroSection from '@/components/sections/IntroSection.vue'
@@ -10,6 +11,10 @@ import SiteFooter from '@/components/layout/SiteFooter.vue'
 const approach = useExpedition(useTemplateRef<HTMLElement>('main'))
 const day = ref(0)
 const entrance = !location.hash
+
+onMounted(() => {
+  inject()
+})
 </script>
 
 <template>
