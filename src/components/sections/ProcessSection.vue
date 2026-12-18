@@ -12,7 +12,7 @@ const stops = experience.map((_, i) => i / Math.max(1, count - 1))
   <UiScrollScene
     id="proceso"
     v-slot="{ progress, stopIndex, scrollToStop }"
-    class="relative -mt-[100svh] bg-surface"
+    class="relative -mt-[100svh] bg-surface [&>.sticky]:overflow-visible"
     :stops="stops"
     :height="100 + (count - 1) * 50 + 'svh'"
   >
@@ -252,5 +252,9 @@ h3 {
   .description {
     line-height: 1.3;
   }
+}
+.expedition > :not(.terrain) {
+  opacity: var(--copy, 1);
+  translate: 0 var(--drift, 0px);
 }
 </style>

@@ -21,7 +21,7 @@ export function useScrollProgress(
   const progress = ref(0)
   const stopIndex = ref(0)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let distance = 1
+  const distance = ref(1)
 
   function scrollDistance(sceneElement: HTMLElement, stageElement: HTMLElement) {
     return sceneElement.offsetHeight - stageElement.offsetHeight
@@ -29,14 +29,14 @@ export function useScrollProgress(
 
   function measure() {
     if (!scene.value) return
-    const fraction = ramp(-scene.value.getBoundingClientRect().top, 0, distance)
+    const fraction = ramp(-scene.value.getBoundingClientRect().top, 0, distance.value)
     stopIndex.value = Math.max(0, Math.round(fraction * (stops.length - 1)))
     progress.value = reducedMotion.matches ? (stops[stopIndex.value] ?? fraction) : fraction
   }
 
   function resize() {
     if (!scene.value || !stage.value) return
-    distance = Math.max(1, scrollDistance(scene.value, stage.value))
+    distance.value = Math.max(1, scrollDistance(scene.value, stage.value))
     measure()
   }
 
@@ -85,5 +85,5 @@ export function useScrollProgress(
     reducedMotion.removeEventListener('change', measure)
   })
 
-  return { progress, stopIndex, scrollToStop }
+  return { progress, distance, stopIndex, scrollToStop }
 }

@@ -289,7 +289,74 @@ test('contact validates fields and submits to the configured endpoint', async (t
   await page.getByText('Message received').waitFor()
 })
 
+async function scrollIntro(page, progress) {
+  await page.locator('#inicio').evaluate(async (scene, fraction) => {
+    window.scrollTo({
+      top: (scene.offsetHeight - scene.firstElementChild.clientHeight) * fraction,
+      behavior: 'instant',
+    })
+    await new Promise((resolve) =>
+      window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+    )
+  }, progress)
+}
+
 for (const width of [390, 1280]) {
+  test(`Approach fills before zooming over About me at ${width}px`, async (t) => {
+    const page = await visit(t, '/#enfoque', { viewport: { width, height: 844 } })
+    const phrase = page.locator('.approach-phrase')
+    const about = page.locator('#inicio .about')
+    await page.waitForFunction(() => window.scrollY > window.innerHeight)
+    await phrase.waitFor()
+    await about.waitFor({ state: 'hidden' })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+    await scrollIntro(page, 0.44)
+    assert.equal(
+      await phrase.evaluate((el) => el.style.getPropertyValue('--palette-progress')),
+      '104%',
+    )
+    assert.ok((await phrase.boundingBox()).width <= width)
+    await about.waitFor({ state: 'hidden' })
+
+    await scrollIntro(page, 0.55)
+    const expanded = await phrase.boundingBox()
+    assert.ok(expanded.width > width && expanded.height > 844)
+    await about.waitFor()
+    assert.equal(await about.evaluate((el) => el.inert), true)
+
+    await scrollIntro(page, 0.6)
+    await phrase.waitFor({ state: 'hidden' })
+    assert.equal(await about.evaluate((el) => el.inert), false)
+    await scrollIntro(page, 0.44)
+    await phrase.waitFor()
+    await about.waitFor({ state: 'hidden' })
+  })
+
+  test(`Portrait becomes the interactive trail in both directions at ${width}px`, async (t) => {
+    const page = await visit(t, '/#sobre-mi', { viewport: { width, height: 844 } })
+    const stage = page.locator('#proceso .expedition')
+    const portrait = page.locator('#inicio .portrait')
+    await portrait.waitFor()
+    const drawing = () =>
+      page.locator('#inicio canvas').evaluate((canvas) => {
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        return pixels.some((channel, i) => i % 4 === 3 && channel > 80)
+      })
+    assert.equal(await drawing(), false)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    for (const fraction of [0.83, 0.89, 0.97, 1, 0.97, 0.89, 0.83, 0.62]) {
+      await scrollIntro(page, fraction)
+      assert.equal(await drawing(), fraction === 0.83 || fraction === 0.89)
+      assert.equal(await stage.evaluate((el) => el.inert), fraction < 1)
+      if (fraction >= 0.89) assert.ok(Math.abs((await stage.boundingBox()).y) < 1)
+      if (fraction === 1)
+        await stage.getByRole('button', { name: 'Older milestone' }).click({ trial: true })
+    }
+    await portrait.waitFor()
+    assert.equal(await page.locator('#inicio .about').evaluate((el) => el.inert), false)
+  })
+
   test(`About me shows the portrait and English profile at ${width}px`, async (t) => {
     const page = await visit(t, '/#sobre-mi', {
       viewport: { width, height: 844 },

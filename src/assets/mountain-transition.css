@@ -6,9 +6,6 @@
     .crossing #habilidades {
       view-timeline: --crossing block 0 calc(100% - 100svh);
     }
-    .crossing #proceso > .sticky {
-      overflow: visible;
-    }
     .crossing .expedition > :not(.terrain),
     .crossing #habilidades > :not(.diagram),
     .crossing .diagram dl,
@@ -40,6 +37,7 @@
     }
     .crossing .expedition > :not(.terrain) {
       animation-name: leave-trail;
+      animation-fill-mode: forwards;
     }
     .crossing #habilidades > :not(.diagram),
     .crossing .diagram dl {

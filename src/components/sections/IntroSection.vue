@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import PortraitRelief from './PortraitRelief.vue'
 import MountainScene from '@/components/ui/MountainScene.vue'
 import UiScrollScene from '@/components/ui/UiScrollScene.vue'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
@@ -15,32 +16,36 @@ function previewPhoto(event: PointerEvent) {
   if (event.pointerType === 'mouse') offDuty.value = true
 }
 
-const reveal = (progress: number) => ramp(progress, 0.44, 0.55)
-const doors = (progress: number) => ramp(progress, 0.72, 0.95)
+const zoomStart = 0.45
+const zoomEnd = 0.58
+const ascent = (progress: number) => ramp(progress, 0.7, 1)
 
-function thumbnailStyle(progress: number) {
-  const scale = ramp(progress, 0.405, 0.44)
-  return { width: `${scale * 1.6}em`, marginRight: `${scale * 0.22}em` }
+function phraseStyle(progress: number) {
+  const zoom = ramp(progress, zoomStart, zoomEnd)
+  return {
+    '--palette-progress': `${ramp(progress, 0.21, 0.43) * 104}%`,
+    transform: `scale(${32 ** (zoom ** 1.6)})`,
+    opacity: 1 - ramp(zoom, 0.68, 1),
+  }
 }
 
 function coverStyle(progress: number) {
-  const remaining = 1 - reveal(progress)
+  const reveal = ramp(progress, 0.51, zoomEnd)
   return {
-    clipPath: `inset(${remaining * 47}% round ${remaining * 50}px)`,
-    transformOrigin: 'left center',
-    transform: `translate(${-31 * remaining}vw, ${-5 * remaining}svh)`,
-    visibility: progress <= 0.44 || progress >= 0.95 ? 'hidden' : 'visible',
+    opacity: reveal * (1 - ramp(ascent(progress), 0.12, 0.3)),
+    transform: `scale(${1 - 0.12 * (1 - reveal) ** 2})`,
+    visibility: reveal === 0 || ascent(progress) >= 0.3 ? 'hidden' : 'visible',
   } as const
 }
 </script>
 
 <template>
   <div class="relative z-10 pointer-events-none">
-    <span id="enfoque" class="absolute top-[30%]"></span>
-    <span id="sobre-mi" class="absolute top-[49%]"></span>
+    <span id="enfoque" class="absolute top-[28%]"></span>
+    <span id="sobre-mi" class="absolute top-[51%]"></span>
     <UiScrollScene
       id="inicio"
-      v-slot="{ progress }"
+      v-slot="{ progress, remaining }"
       tabindex="-1"
       :stops="[0, 0.4, 0.62, 0.62, 1]"
       height="var(--intro-height)"
@@ -48,7 +53,7 @@ function coverStyle(progress: number) {
     >
       <div
         class="absolute inset-0 overflow-hidden"
-        :style="{ opacity: 1 - ramp(progress, 0.69, 0.8) }"
+        :style="{ opacity: 1 - ramp(ascent(progress), 0.54, 0.64) }"
       >
         <div
           class="landscape absolute inset-0"
@@ -77,41 +82,45 @@ function coverStyle(progress: number) {
           <div class="aura"></div>
         </div>
         <div
-          class="absolute inset-0 grid place-items-center bg-surface px-gutter text-paper"
+          class="absolute inset-0 bg-surface"
           :style="{ opacity: ramp(progress, 0.14, 0.21) }"
+        ></div>
+      </div>
+      <div
+        v-show="progress < zoomEnd"
+        class="absolute inset-0 z-10 grid place-items-center px-gutter text-paper"
+        :style="{ opacity: ramp(progress, 0.14, 0.21) }"
+      >
+        <div
+          class="relative w-full max-w-[24em] font-display text-[min(9.8vw,5svh)] desk:text-[clamp(32px,4vw,64px)]"
         >
-          <div class="max-w-[1060px]" :style="{ opacity: 1 - reveal(progress) }">
-            <div class="caption mb-5 flex justify-between text-light-blue desk:hidden">
-              <span>My approach</span>
-              My focus
-            </div>
-            <p
-              class="approach-phrase font-display font-medium uppercase text-[min(9.8vw,5svh)] desk:text-[clamp(22px,2.5vw,38px)] tracking-[-.035em] leading-[1.08]"
-              :style="{ '--palette-progress': `${ramp(progress, 0.21, 0.44) * 104}%` }"
-            >
-              <img
-                src="../../assets/about-me/sobre-mi.webp"
-                alt=""
-                class="inline-block h-[.92em] object-[center_32%] rounded-md object-cover align-baseline"
-                :style="thumbnailStyle(progress)"
-              />
-              I build fast, accessible interfaces that feel natural on any screen.
-            </p>
+          <div
+            class="caption absolute inset-x-0 bottom-full mb-5 flex justify-between font-mono text-light-blue desk:hidden"
+            :style="{ opacity: 1 - ramp(progress, zoomStart, 0.48) }"
+          >
+            <span>My approach</span>
+            My focus
           </div>
+          <p
+            class="approach-phrase text-center text-balance font-medium uppercase tracking-[-.035em] leading-[1.08]"
+            :style="phraseStyle(progress)"
+          >
+            I build fast, accessible interfaces that feel natural on any screen.
+          </p>
         </div>
       </div>
       <div
-        class="about absolute inset-0 grid text-paper [perspective:1600px] desk:grid-cols-2"
+        class="about absolute inset-0 grid text-paper desk:grid-cols-2"
         :style="coverStyle(progress)"
-        :class="{ 'pointer-events-auto': progress >= 0.52 && progress <= 0.74 }"
-        :inert="progress < 0.52 || progress > 0.74"
+        :class="{ 'pointer-events-auto': progress >= zoomEnd && progress <= 0.7 }"
+        :inert="progress < zoomEnd || progress > 0.7"
       >
         <button
           type="button"
-          class="relative overflow-hidden origin-left bg-black focus-visible:-outline-offset-4"
+          class="relative overflow-hidden bg-black focus-visible:-outline-offset-4"
           aria-label="Show off-the-clock photo"
           :aria-pressed="offDuty"
-          :style="{ transform: 'rotateY(' + doors(progress) * 95 + 'deg)' }"
+          :style="{ '--desaturate': ascent(progress) * 5 }"
           @pointerenter="previewPhoto"
           @pointerleave="$event.pointerType === 'mouse' && (offDuty = false)"
           @click="offDuty = !offDuty"
@@ -127,19 +136,17 @@ function coverStyle(progress: number) {
             class="outdoors absolute inset-0 size-full object-cover object-[40%_center]"
           />
           <span
+            style="opacity: calc(1 - var(--desaturate) * 2)"
             class="caption absolute bottom-3 left-gutter flex items-center gap-2 rounded-full bg-charcoal/80 px-3 py-1.5 desk:bottom-8"
           >
             <span aria-hidden="true">⇄</span>
             {{ offDuty ? 'Off the clock' : 'On the clock' }}
           </span>
         </button>
-        <div
-          class="bio origin-right overflow-y-auto bg-ink px-gutter desk:border-l desk:border-paper/30"
-          :style="{ transform: 'rotateY(' + -doors(progress) * 95 + 'deg)' }"
-        >
+        <div class="bio overflow-y-auto bg-ink px-gutter desk:border-l desk:border-paper/30">
           <div
             class="mx-auto max-w-[52ch] font-display"
-            :style="{ opacity: 1 - ramp(progress, 0.7, 0.76) }"
+            :style="{ opacity: 1 - ramp(ascent(progress), 0, 0.22) }"
           >
             <h2 class="heading">About me</h2>
             <p>
@@ -171,18 +178,27 @@ function coverStyle(progress: number) {
           </div>
         </div>
       </div>
+      <PortraitRelief
+        :progress="ascent(progress)"
+        :remaining="progress > 0.86 ? remaining : 0"
+        :prepare="progress >= zoomEnd && progress < 0.7"
+      />
     </UiScrollScene>
   </div>
 </template>
 
 <style scoped>
 .story {
-  --intro-height: 525svh;
+  --intro-height: 600svh;
 }
 .about {
   grid-template-rows: minmax(0, 1fr);
 }
+.portrait {
+  filter: grayscale(var(--desaturate));
+}
 .outdoors {
+  opacity: calc(1 - var(--desaturate) * 2);
   mask: url('@/assets/about-me/contour.svg') center top / 100% 260% no-repeat;
   transition: mask-position 750ms var(--ease-out);
 }
@@ -289,7 +305,7 @@ function coverStyle(progress: number) {
 }
 @media (width<900px) {
   .story {
-    --intro-height: 475svh;
+    --intro-height: 550svh;
   }
   .aura {
     inset: 112% -35% auto;

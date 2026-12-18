@@ -1,28 +1,11 @@
 <script setup lang="ts">
+import { contours, terrainColor } from '@/utils/terrain'
 import { experience } from '@/data/portfolio'
 
 defineProps<{ active: number; progress: number }>()
 defineEmits<{ select: [index: number] }>()
 
-// Each contour expands from the summit. The same folds carry down the slope.
-function contour(t: number) {
-  const points = []
-  for (let i = 0; i < 180; i++) {
-    const a = (i * Math.PI) / 90
-    const fold = a + 0.19 * Math.sin(4 * t + a)
-    const radius =
-      1 +
-      0.1 * Math.sin(5 * fold) +
-      0.06 * Math.sin(9 * fold + 2 * t) +
-      0.045 * Math.cos(14 * fold) +
-      0.018 * Math.sin(27 * fold + 5 * t)
-    const x = 484 - 94 * t + 344 * t * radius * Math.cos(a)
-    const y = 56 + 364 * t + 124 * t * radius * Math.sin(a)
-    points.push(Math.round(x) + ',' + Math.round(y))
-  }
-  return 'M' + points.join(' ') + 'Z'
-}
-const contours = Array.from({ length: 61 }, (_, i) => contour(1 - i / 61))
+const paths = contours.map((ring) => 'M' + ring.map(({ x, y }) => x + ',' + y).join(' ') + 'Z')
 const steps = [
   [500, 182],
   [345, 245],
@@ -60,21 +43,21 @@ const trail = segments.join(' ')
         </pattern>
       </defs>
       <rect width="800" height="600" fill="url(#survey)" opacity=".48" />
-      <circle cx="570" cy="169" r="127" fill="url(#sunrise)" />
+      <circle class="sun" cx="570" cy="169" r="127" fill="url(#sunrise)" />
       <g stroke="var(--color-surface)" stroke-width="3">
         <path v-for="i in 12" :key="i" :d="`M430 ${154 + i * 10}h280`" />
       </g>
-      <g v-once stroke-linejoin="round">
+      <g v-once class="relief" stroke-linejoin="round">
         <path
-          v-for="(d, i) in contours"
+          v-for="(d, i) in paths"
           :key="i"
           :d="d"
-          :fill="`hsl(${187 - i * 0.31} 34% ${22 + i * 1.17}%)`"
+          :fill="terrainColor(i)"
           :stroke="i < 29 ? '#b8f2e66b' : '#224e5777'"
           :stroke-width="i % 5 ? 1 : 1.8"
         />
       </g>
-      <g fill="none" stroke-linecap="round">
+      <g class="route" fill="none" stroke-linecap="round">
         <path
           d="M500 182 C516 222 597 190 597 240 S515 268 515 310 M345 245 C345 289 244 242 244 315 S298 337 298 383"
           stroke="#faf3dd"
@@ -87,6 +70,14 @@ const trail = segments.join(' ')
         </g>
         <path :d="trail" stroke="#fafff7" stroke-width="8" />
         <path :d="trail" stroke="#192e36" stroke-width="4" />
+        <path
+          :d="trail"
+          stroke="#ff8577"
+          stroke-width="5"
+          pathLength="1"
+          stroke-dasharray="1"
+          style="stroke-dashoffset: var(--trace, 1); opacity: var(--thread, 0)"
+        />
         <path
           v-for="(segment, i) in segments"
           :key="segment"
@@ -182,6 +173,21 @@ const trail = segments.join(' ')
 </template>
 
 <style scoped>
+.map > svg > :is(rect, g, path),
+.map > :is(button, a) {
+  opacity: var(--markers, 1);
+}
+.map > svg > .relief {
+  opacity: var(--rock, 1);
+}
+.map > svg > .route {
+  opacity: var(--route, 1);
+}
+.sun {
+  opacity: var(--sun, 1);
+  translate: 0 var(--rise, 0px);
+}
+
 .map {
   position: relative;
   aspect-ratio: 4/3;
