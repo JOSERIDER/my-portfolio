@@ -44,7 +44,7 @@ Configure the hero and contact section in `.env.local` for development or set th
 
 - `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. LinkedIn also appears in the hero.
 - `VITE_CV_URL` enables the download in the hero, menu and quick overview. For a PDF in `public/cv.pdf`, use `/cv.pdf`. The hero, menu and quick overview show inactive labels for unconfigured links.
-- `VITE_CONTACT_FORM_ENDPOINT` enables direct submission to a public form handler. Configure the handler to accept a form-encoded `POST` with `name`, `email` and `message`, deliver it to your inbox, and show a result or redirect back to the site.
-- `VITE_CONTACT_EMAIL` enables email links. If only the email address is set, the form opens a draft in the visitor’s email app.
+- `VITE_CONTACT_FORM_ENDPOINT` enables direct submission to a public form handler. Configure the handler to accept a form-encoded `POST` with `name`, `email` and `message`. The form requests JSON and stays on the page. Return a 2xx response on acceptance and an error status on failure. Cross-origin handlers must allow the site origin via CORS so the browser can confirm acceptance. The footer form confirms acceptance by the handler. Delivery to an inbox depends on the provider.
+- `VITE_CONTACT_EMAIL` enables email links. If only the email address is set, the form opens a draft in the visitor’s email app. Without either contact variable, visitors can copy the message locally. The site does not send it.
 
 Optional links appear when their URLs are configured through `VITE_INSTAGRAM_URL`, `VITE_TIKTOK_URL`, `VITE_LEGAL_URL`, `VITE_PRIVACY_URL` and `VITE_COOKIES_URL`.

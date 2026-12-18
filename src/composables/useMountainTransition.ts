@@ -6,6 +6,7 @@ export function useMountainTransition(
   section: Ref<HTMLElement | null>,
   active: Ref<number | undefined>,
   tilt: Ref<number>,
+  approach: Ref<number>,
 ) {
   let model: ReturnType<typeof createStrata> | undefined
   let cleanup: (() => void) | undefined
@@ -26,7 +27,7 @@ export function useMountainTransition(
       (event.clientY - box.top) / box.height,
     )
   }
-  watch([active, tilt], schedule)
+  watch([active, tilt, approach], schedule)
   onMounted(() => {
     const skills = section.value
     const root = skills?.closest('main')
@@ -118,11 +119,16 @@ export function useMountainTransition(
         root.classList.remove('beneath')
         return
       }
-      if (top < -skills.offsetHeight) return
+      if (approach.value > 0.62) return
       if (mobile.matches && p !== lastProgress)
         active.value = p < 0.72 || p === 1 ? undefined : Math.floor(ramp(p, 0.72, 1) * 4)
       lastProgress = p
-      const moving = model.draw(p, p > 0.75 ? active.value : undefined, tilt.value * 0.038)
+      const moving = model.draw(
+        p,
+        p > 0.75 && !approach.value ? active.value : undefined,
+        tilt.value * 0.038,
+        approach.value,
+      )
       root.style.setProperty('--journey', String(p))
       root.style.setProperty('--pick', p > 0.94 ? 'auto' : 'none')
       root.classList.add('beneath')

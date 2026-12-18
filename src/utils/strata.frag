@@ -1,4 +1,4 @@
-uniform float pulse,fold,scan,split,band,focus;
+uniform float approach,pulse,fold,scan,split,band,focus;
 uniform vec2 edges;
 varying vec3 rock;
 varying vec3 eye;
@@ -52,5 +52,24 @@ void main(){
   color+=vec3(.45,1.,.92)*(beam*.85+pow(beam,6.)+line*beam);
   color*=1.+focus*.44;
   color+=vec3(.95,.43,.22)*max(focus,0.)*(.06+row.y*.33+fire);
+  if(approach>0.){
+    float joined=smoothstep(.04,.31,approach);
+    float wave=exp(-abs(1.12-approach*4.7-t)*30.);
+    float detail=noise(rock*1.17);
+    vec3 hillside=surface*(.52+.45*light+.35*rockNoise+.18*detail);
+    float track=abs(rock.x-34.-sin(rock.y*.077)*35.-rock.y*.27);
+    hillside+=vec3(.76,.43,.22)*(1.-smoothstep(.2,1.7,track))*smoothstep(.29,.5,t);
+    color=mix(color,hillside,joined);
+    color+=vec3(1.,.51,.31)*wave*(line+.24+fire);
+    // March through successive layers of cloud as the lens nears the slope.
+    if(approach>.32){
+      float mist=0.;
+      for(int i=0;i<5;i++){
+        vec3 q=vec3(eye.xy*.013,approach*8.+float(i)*.45);
+        mist+=noise(q)*.19;
+      }
+      color=mix(color,vec3(.6,.73,.81),smoothstep(.31,.59,approach)*(.42+mist));
+    }
+  }
   gl_FragColor=vec4(color,1.);
 }

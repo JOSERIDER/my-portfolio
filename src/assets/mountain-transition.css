@@ -271,3 +271,18 @@
     --skills-events: auto;
   }
 }
+
+.expedition-active #habilidades > :not(.diagram),
+.expedition-active .diagram dl,
+.expedition-active .diagram .marker {
+  filter: opacity(var(--labels));
+}
+.expedition-active .mountain {
+  opacity: var(--land);
+}
+
+.expedition-active .mountain .survey {
+  /* Independent of the incoming transform from Experience. */
+  translate: var(--fly-x, 0) var(--fly-y, 0);
+  scale: var(--fly-scale, 1);
+}

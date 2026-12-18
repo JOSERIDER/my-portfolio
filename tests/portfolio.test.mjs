@@ -171,7 +171,7 @@ for (const width of [390, 1280]) {
 
   test(`experience shortcut reaches contact at ${width}px`, async (t) => {
     const page = await visit(t, '/#proceso', { viewport: { width, height: 844 } })
-    await page.locator('#proceso + #habilidades + #contacto:last-child form').waitFor()
+    await page.locator('main + footer#contacto form').waitFor()
     assert.equal(await page.locator('video, form select').count(), 0)
     const cards = page.locator('#proceso li')
     const count = await cards.count()
@@ -344,7 +344,59 @@ test('contact validates fields and submits to the configured endpoint', async (t
     email: 'visitor@example.test',
     message: 'Hello & welcome\r\nHow are you?',
   })
-  await page.getByText('Message received').waitFor()
+  await contact.getByText('Message delivered.').waitFor()
+  assert.match(await contact.getByRole('status').textContent(), /See you on the trail/)
+  assert.equal(await page.locator('footer form').count(), 1)
+})
+
+test('the mountain transitions directly to the footer and preserves an unsent message', async (t) => {
+  const page = await visit(t, '/#habilidades', {
+    reducedMotion: 'no-preference',
+    viewport: { width: 1280, height: 844 },
+  })
+  const contact = page.locator('#contacto')
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1,
+  )
+  const move = async (progress) => {
+    await contact.evaluate(
+      (section, fraction) =>
+        window.scrollBy({
+          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
+          behavior: 'instant',
+        }),
+      progress,
+    )
+    await page.waitForFunction(
+      (p) =>
+        Math.abs(
+          parseFloat(document.querySelector('#contacto').style.getPropertyValue('--arrival')) - p,
+        ) < 0.003,
+      progress,
+    )
+  }
+  await move(0.56)
+  assert.ok(
+    await contact
+      .locator('.clouds')
+      .evaluate((el) => parseFloat(window.getComputedStyle(el).opacity) > 0.9),
+  )
+  await move(1)
+  await contact.getByLabel('Name').fill('Test')
+  await contact.getByLabel('Email').fill('invalid')
+  await contact.getByLabel('Email').fill('visitor@example.test')
+  await contact.getByLabel('Message').fill('Keep this message')
+  await page.route('https://forms.example.test/', (r) => r.fulfill({ status: 503 }))
+  await contact.getByRole('button', { name: 'Send message' }).click()
+  await contact.getByText(/couldn’t confirm delivery/).waitFor()
+  await contact.getByLabel('Message').focus()
+  await page.waitForTimeout(400)
+  await page.mouse.wheel(0, 150)
+  await page.waitForTimeout(100)
+  assert.equal(await page.locator('footer.returning').count(), 0)
+  await move(0.56)
+  await move(1)
+  assert.equal(await contact.getByLabel('Message').inputValue(), 'Keep this message')
 })
 
 async function scrollIntro(page, progress) {
@@ -479,6 +531,10 @@ for (const width of [390, 1366]) {
     assert.equal(await dawn.locator('h1').innerText(), 'Jose Alvarez')
     assert.equal(await dawn.locator('.node').count(), 2)
     assert.equal(await dusk.locator('.node').count(), 5)
+    assert.equal(await dusk.locator('.signature').count(), 0)
+    assert.ok(
+      await dusk.locator('.near').evaluate((el) => Number(window.getComputedStyle(el).opacity) < 1),
+    )
     assert.equal(
       await dawn.locator('.trail path').first().getAttribute('d'),
       await dusk.locator('.trail path').first().getAttribute('d'),

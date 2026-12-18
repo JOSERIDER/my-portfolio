@@ -10,6 +10,16 @@ export function useSummitLoop(scene: Ref<HTMLElement | null>) {
   let touchStart: number | undefined
   let transition: Animation | undefined
 
+  function editingMessage() {
+    const form = scene.value?.querySelector('form')
+    return (
+      form?.matches(':focus-within') ||
+      Array.from(
+        form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [],
+      ).some((field) => field.value.length > 0)
+    )
+  }
+
   function atEnd() {
     return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
   }
@@ -52,7 +62,8 @@ export function useSummitLoop(scene: Ref<HTMLElement | null>) {
       document.querySelector('header [aria-expanded="true"]')
     )
       return
-    if (event.timeStamp - lastWheel > 300) distance = settled && atEnd() ? 0 : -1
+    if (event.timeStamp - lastWheel > 300)
+      distance = settled && atEnd() && !editingMessage() ? 0 : -1
     lastWheel = event.timeStamp
     if (!atEnd() || event.deltaY < 0) distance = -1
     if (distance < 0) return
@@ -62,7 +73,9 @@ export function useSummitLoop(scene: Ref<HTMLElement | null>) {
 
   function start(event: TouchEvent) {
     touchStart =
-      settled && atEnd() && event.touches.length === 1 ? event.touches[0]?.clientY : undefined
+      settled && atEnd() && !editingMessage() && event.touches.length === 1
+        ? event.touches[0]?.clientY
+        : undefined
   }
 
   function end(event: TouchEvent) {

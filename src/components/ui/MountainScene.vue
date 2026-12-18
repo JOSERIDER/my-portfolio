@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { getTimes } from 'suncalc'
+import SkyParticles from '@/components/ui/SkyParticles.vue'
+import { localClock, solarTimes } from '@/utils/algeciras'
 
 const props = withDefaults(
   defineProps<{ phase: 'sunrise' | 'sunset'; travel?: number; returning?: boolean }>(),
@@ -18,15 +19,7 @@ const nodes: { x: number; y: number; label: string; href?: string }[] = dawn
       { x: 90, y: 9, label: 'next commit?', href: '#contacto' },
     ]
 
-// Use noon UTC on the Spanish calendar date even when the visitor is overseas.
-const timeZone = 'Europe/Madrid'
-const day = new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date())
-const times = getTimes(new Date(day + 'T12:00:00Z'), 36.14, -5.45)
-const clock = new Intl.DateTimeFormat('en-GB', {
-  timeZone,
-  hour: '2-digit',
-  minute: '2-digit',
-}).format(times[props.phase])
+const clock = localClock.format(solarTimes(new Date())[props.phase])
 </script>
 <template>
   <div
@@ -35,20 +28,9 @@ const clock = new Intl.DateTimeFormat('en-GB', {
     :style="{ '--travel': travel }"
   >
     <div class="sky absolute inset-0"></div>
-    <div class="stars absolute inset-0" aria-hidden="true">
-      <i
-        v-for="i in 78"
-        :key="i"
-        :style="{
-          left: ((i * 73.17) % 100) + '%',
-          top: ((i * i * 1.713) % 52) + '%',
-          opacity: ((i % 7) + 1) / 9,
-        }"
-      ></i>
-    </div>
+    <SkyParticles class="stars" />
     <div class="sun"></div>
     <h1 v-if="dawn" class="signature font-display">Jose Alvarez</h1>
-    <div v-else class="signature font-display" aria-hidden="true">Jose Alvarez</div>
     <img
       v-for="layer in layers"
       :key="layer"
@@ -108,13 +90,6 @@ const clock = new Intl.DateTimeFormat('en-GB', {
   background:
     var(--sky-gradient),
     url('@/assets/hero/portada-nubes.webp') center/cover;
-}
-.stars i {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  background: white;
-  border-radius: 50%;
 }
 .sun {
   position: absolute;
@@ -266,6 +241,57 @@ path {
     left: 81%;
   }
 }
+.sunset .ridge {
+  opacity: 0.68;
+}
+.sunset .near,
+.sunset .runner {
+  margin-left: 17%;
+}
+.sunset .shade {
+  background:
+    linear-gradient(90deg, #101e2bee 0%, #142434bd 34%, transparent 68%),
+    linear-gradient(transparent 46%, #14253c4a 55%, #111f35b5 70%, var(--color-surface) 94%);
+}
+.sunset .trail {
+  inset: 56% 0 22% 49%;
+}
+@media (width<800px) {
+  .sunset .shade {
+    background: linear-gradient(
+      #0b1b2b55,
+      transparent 30%,
+      #102334ed 48%,
+      var(--color-surface) 70%
+    );
+  }
+  .sunset .near,
+  .sunset .runner {
+    margin-left: 0;
+  }
+  .sunset .trail {
+    inset: 34% 0 55%;
+  }
+  .sunset .sun {
+    top: 22%;
+    left: 77%;
+  }
+  .sunset .runner {
+    bottom: 66%;
+  }
+  .sunset .ridge {
+    height: 66%;
+    top: 12%;
+    width: 115%;
+  }
+  .sunset .far {
+    width: 160%;
+  }
+  .sunset .stamp {
+    top: 26px;
+    font-size: 9px;
+  }
+}
 .returning .runner,
 .returning .sky,
 .returning .signature,
@@ -335,7 +361,7 @@ path {
   transform: scale(1.08) translateY(calc(-3% * var(--travel)));
 }
 .sunrise .stars {
-  opacity: 0.28;
+  opacity: 0.8;
 }
 .sunrise .sun {
   top: 61%;

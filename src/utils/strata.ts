@@ -1,5 +1,10 @@
 import {
   BufferGeometry,
+  Matrix4,
+  InstancedMesh,
+  ConeGeometry,
+  IcosahedronGeometry,
+  MeshBasicMaterial,
   PlaneGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -67,12 +72,40 @@ function stratum(start: number, end: number) {
   return geo
 }
 
+// Anchor the forest and loose stones to the same displaced vertices as the slope.
+function hillside(terrain: BufferGeometry, trees: boolean) {
+  const position = terrain.getAttribute('position')
+  const count = trees ? 210 : 160
+  const mesh = new InstancedMesh(
+    trees ? new ConeGeometry(1, 5, 6).translate(0, 2, 0) : new IcosahedronGeometry(1),
+    new MeshBasicMaterial({ color: trees ? 0x123934 : 0x697772, transparent: true }),
+    count,
+  )
+  const matrix = new Matrix4()
+  for (let i = 0; i < count; i++) {
+    const source = (i * 137 + (trees ? 29 : 0)) % (columns * 11)
+    const x = position.getX(source),
+      z = position.getZ(source)
+    const y =
+      position.getY(source) +
+      Math.sin(x * 0.034 + z * 0.018) * 7 +
+      Math.sin(z * 0.053 - x * 0.025) * 5 +
+      Math.sin(x * 0.15 + z * 0.09) * 2.5 +
+      Math.cos(z * 0.32) * 1.3
+    const scale = 0.62 + Math.sin(i * 12.01) ** 2 * 1.35
+    matrix.makeScale(scale, scale, scale).setPosition(x, y, z)
+    mesh.setMatrixAt(i, matrix)
+  }
+  return mesh
+}
+
 export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
   const scene = new Scene()
   const camera = new OrthographicCamera(-400, 400, 300, -300, 1, 4000)
   const raycaster = new Raycaster()
-  const pulse = { value: 0 },
+  const approach = { value: 0 },
+    pulse = { value: 0 },
     scan = { value: 0 },
     fold = { value: 0 },
     split = { value: 0 }
@@ -83,6 +116,7 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
       fragmentShader,
       side: DoubleSide,
       uniforms: {
+        approach,
         pulse,
         scan,
         fold,
@@ -95,6 +129,12 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
     const mesh = new Mesh(stratum(start, end), material)
     scene.add(mesh)
     return mesh
+  })
+
+  const details = blocks.slice(1).flatMap((block) => {
+    const objects = [hillside(block.geometry, true), hillside(block.geometry, false)]
+    block.add(...objects)
+    return objects
   })
 
   const beam = new Mesh(
@@ -154,7 +194,11 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
       const hit = raycaster.intersectObjects(blocks, false)[0]
       if (hit) return blocks.findIndex((block) => block === hit.object)
     },
-    draw(p: number, active: number | undefined, tilt: number) {
+    draw(p: number, active: number | undefined, tilt: number, arrival = 0) {
+      const flight = ramp(arrival, 0.21, 0.6)
+      approach.value = arrival
+      camera.zoom = 1 + flight ** 2 * 4.5
+      camera.updateProjectionMatrix()
       pulse.value = ramp(p, 0.12, 0.32)
       fold.value = ramp(p, 0.2, 0.48)
       scan.value = ramp(p, 0.35, 0.64)
@@ -164,8 +208,8 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
       beam.position.y = (244 - 364 * sweep) / Math.sqrt(1 - elevation ** 2) - 9
       const orbit = Math.sin(fold.value * Math.PI * 0.65) * 0.63 - 0.39 * ramp(p, 0.62, 0.97)
       yaw += (tilt - yaw) * 0.16
-      const angle = orbit + yaw
-      const pitch = Math.asin(elevation) - fold.value * 0.235 + split.value * 0.064
+      const angle = orbit + yaw - 0.38 * flight
+      const pitch = Math.asin(elevation) - fold.value * 0.235 + split.value * 0.064 + flight * 0.32
       camera.position.set(
         Math.sin(angle) * Math.cos(pitch) * 1500,
         Math.sin(pitch) * 1500,
@@ -179,12 +223,22 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
         focus.value += (target - focus.value) * 0.16
         moving ||= Math.abs(focus.value - target) > 0.005
         const open = ramp(p, 0.54 + i * 0.014, 0.74 + i * 0.014)
-        const gap = open * open * (3 - 2 * open) * (58 - 9 * ramp(p, 0.76, 0.98))
+        const settle = ramp(arrival, 0.035 * (3 - i), 0.18 + 0.035 * (3 - i))
+        const gap =
+          (1 - settle * settle * (3 - 2 * settle)) *
+          open *
+          open *
+          (3 - 2 * open) *
+          (58 - 9 * ramp(p, 0.76, 0.98))
         block.position.y = (1.5 - i) * gap - 9 * fold.value - 10 * split.value
         block.position.z = focus.value * 18
         const radius = 1 - 0.145 * fold.value + 0.055 * focus.value
         block.scale.set(radius, 1 - 0.21 * split.value, radius)
       })
+      for (const object of details) {
+        object.visible = arrival > 0.21 && arrival < 0.56
+        object.material.opacity = ramp(arrival, 0.21, 0.33) * (1 - ramp(arrival, 0.34, 0.56))
+      }
       dust.rotation.y = p * 1.6
       dust.position.y = 80 * (p - 0.7)
       dust.material.opacity = 0.8 * Math.sin(Math.PI * ramp(p, 0.5, 0.96))
@@ -192,7 +246,8 @@ export function createStrata(canvas: HTMLCanvasElement, gl: WebGL2RenderingConte
       return moving
     },
     dispose() {
-      for (const object of [...blocks, dust, beam]) {
+      for (const mesh of details) mesh.dispose()
+      for (const object of [...blocks, dust, beam, ...details]) {
         object.geometry.dispose()
         object.material.dispose()
       }

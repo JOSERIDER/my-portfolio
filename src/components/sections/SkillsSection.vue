@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, toRef, useTemplateRef } from 'vue'
 import { useMountainTransition } from '@/composables/useMountainTransition'
 import mountain from '@/assets/strata.webp'
 import { skills } from '@/data/portfolio'
@@ -14,9 +14,15 @@ const seams = [
   'M0 0H1448V755L1346 774C1260 792 1251 819 1135 798C954 762 888 892 723 873C539 829 463 921 328 952L0 1060Z',
   'M0 0H1448V1086H0Z',
 ]
+const props = defineProps<{ approach: number }>()
 const active = ref<number>()
 const tilt = ref(0)
-const { pick } = useMountainTransition(useTemplateRef<HTMLElement>('skillsSection'), active, tilt)
+const { pick } = useMountainTransition(
+  useTemplateRef<HTMLElement>('skillsSection'),
+  active,
+  tilt,
+  toRef(props, 'approach'),
+)
 
 function rotate(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return

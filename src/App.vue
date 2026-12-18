@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import { useExpedition } from '@/composables/useExpedition'
 import SiteMenu from '@/components/layout/SiteMenu.vue'
 import IntroSection from '@/components/sections/IntroSection.vue'
 import ProcessSection from '@/components/sections/ProcessSection.vue'
 import SkillsSection from '@/components/sections/SkillsSection.vue'
-import ContactSection from '@/components/sections/ContactSection.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 
+const approach = useExpedition(useTemplateRef<HTMLElement>('main'))
 const day = ref(0)
 const entrance = !location.hash
 </script>
@@ -18,14 +19,14 @@ const entrance = !location.hash
   <SiteMenu />
   <main
     id="main"
+    ref="main"
     tabindex="-1"
     :class="{ reveal: entrance }"
-    class="relative z-10 rounded-b-[38px] bg-surface shadow-page"
+    class="relative z-10 bg-surface"
   >
     <IntroSection :day="day" />
     <ProcessSection />
-    <SkillsSection />
-    <ContactSection />
+    <SkillsSection :approach="approach" />
   </main>
   <SiteFooter @night="day++" />
 </template>
