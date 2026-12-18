@@ -30,6 +30,8 @@ const steps = [
   [298, 383],
   [191, 424],
 ] as const
+const startYears = experience.map(({ period }) => period.match(/\d{4}/)?.[0])
+const trailhead = experience[steps.length]
 const segments = [
   'M500 182 C495 225 345 185 345 245',
   'M345 245 C345 304 515 248 515 310',
@@ -138,6 +140,7 @@ const trail = segments.join(' ')
     <button
       v-for="([x, y], i) in steps"
       :key="i"
+      type="button"
       class="print"
       :style="{ left: x / 8 + '%', top: y / 6 + '%' }"
       :aria-label="experience[i]?.company"
@@ -160,17 +163,20 @@ const trail = segments.join(' ')
         </svg>
       </span>
       <b class="year" aria-hidden="true">
-        <span class="date">{{ experience[i]?.period.match(/\d{4}/)?.[0] }}</span>
+        <span class="date">{{ startYears[i] }}</span>
       </b>
     </button>
     <button
       class="trailhead"
-      aria-label="IES Saladillo, tying my boots before the climb"
+      type="button"
+      :aria-label="trailhead && trailhead.company + ', tying my boots before the climb'"
       :aria-pressed="active === steps.length"
       @click="$emit('select', steps.length)"
     >
       <img src="../../assets/experience/trailhead.svg" alt="" width="160" height="134" />
-      <b class="year" aria-hidden="true"><span>2018</span></b>
+      <b class="year" aria-hidden="true">
+        <span>{{ startYears[steps.length] }}</span>
+      </b>
     </button>
   </div>
 </template>

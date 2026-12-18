@@ -17,6 +17,7 @@ const entrance = !location.hash
   <SiteMenu />
   <main
     id="main"
+    tabindex="-1"
     :class="{ reveal: entrance }"
     class="relative z-10 rounded-b-[38px] bg-paper shadow-page"
   >

@@ -2,7 +2,7 @@
 
 Vue 3, TypeScript, Vite and Tailwind CSS 4. The design reference is [Ángel Luis Creator](https://angelluiscreator.com/).
 
-Run `npm ci` and `npm run dev` for development. `npm run build` runs vue-tsc and produces the static site in dist. Use `npm run preview` to serve that build. Configure a fallback to index.html for /trabajos on a static host.
+Run `npm ci` and `npm run dev` for development. `npm run build` runs vue-tsc and produces the static site in dist. Use `npm run preview` to serve that build.
 
 ## Verification
 
@@ -30,20 +30,15 @@ The Tailwind theme and local variable fonts are in [main.css](src/assets/main.cs
 
 [App.vue](src/App.vue) composes the section components. The [UI library](src/components/ui) uses Vue single-file components with typed props and slots.
 
-| Component       | Usage                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| UiActionPill    | Supply href for a link or type and a click handler for a button. The default slot supplies its label.                          |
-| UiTabGroup      | Bind a numeric v-model and pass labels with name and short fields. The default slot renders the active panel.                  |
-| UiAccordionList | Pass items with question, category and answer properties.                                                                      |
-| UiVideoPlayer   | Pass a Video and key it by URL to reset playback when the selection changes.                                                   |
-| UiSocialLinks   | Use compact for the social links in the hero and footer, or omit it to include the email link. |
-| UiScrollScene   | Set height in svh. Its scoped slot receives progress from 0 to 1. The stops array supplies discrete frames for reduced motion. |
+| Component     | Usage                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| UiActionPill  | Supply href for a link or type and a click handler for a button. The default slot supplies its label.                 |
+| UiSocialLinks | Use compact for the social links in the hero and footer, or omit it to include the email link.                        |
+| UiScrollScene | Set the height and stops. The slot exposes scroll progress, the active stop index and a function to scroll to a stop. |
 
-The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue). Section IDs and social links live in [portfolio.ts](src/data/portfolio.ts). Edit [pricing.ts](src/data/pricing.ts) for plans and [videos.ts](src/data/videos.ts) for the gallery. The featured stack and pricing slideshow reference video IDs, which also identify the matching MP4 and WebP files.
+The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue). Section IDs, social links and career milestones live in [portfolio.ts](src/data/portfolio.ts).
 
 ## Content and integrations
-
-The portfolio includes sample pricing, metrics and imagery. MP4s still load from the reference host.
 
 Configure the contact section in `.env.local` for development or set the variables in your hosting environment before building the site.
 

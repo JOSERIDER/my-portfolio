@@ -61,6 +61,7 @@ watch(open, (isOpen, _, onCleanup) => {
     >
       <button
         ref="trigger"
+        type="button"
         class="flex w-full items-center justify-between h-10 pl-[18px] pr-4 text-[15px] font-sans tracking-[-.01em]"
         aria-controls="links"
         :aria-expanded="open"
@@ -93,12 +94,13 @@ watch(open, (isOpen, _, onCleanup) => {
           v-for="({ id, label }, i) in sections"
           :key="id"
           :href="'#' + id"
+          :aria-current="active === id ? 'location' : undefined"
           class="flex items-center rounded-xl h-[45px] px-2 font-sans text-[17px] tracking-tight font-medium hover:font-bold last:bg-paper/10"
           @click="open = false"
         >
           <span class="text-light-blue text-xs font-mono w-10">{{ numberLabel(i) }}</span>
           {{ label }}
-          <span class="ml-auto text-xs">
+          <span class="ml-auto text-xs" aria-hidden="true">
             {{ active === id ? '●' : '' }}
           </span>
         </a>

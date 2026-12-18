@@ -91,6 +91,16 @@ for (const width of [390, 1280]) {
         .locator('img')
         .evaluate((img) => img.decode())
     }
+    const newer = page.getByRole('button', { name: 'Newer milestone' })
+    const older = page.getByRole('button', { name: 'Older milestone' })
+    assert.ok(await older.isDisabled())
+    await newer.click()
+    await cards
+      .nth(count - 2)
+      .and(page.locator('[aria-current="step"]'))
+      .waitFor()
+    await older.click()
+    await cards.last().and(page.locator('[aria-current="step"]')).waitFor()
     const next = trail.getByRole('link', { name: /next commit/ })
     await trail.getByRole('button').first().press('Shift+Tab')
     await next.getByText('The next chapter is unwritten.').waitFor()
@@ -121,6 +131,10 @@ test('home defers distant images and the menu tracks the selected section', asyn
   await page.locator('#links a[href="#contacto"]').click()
   await page.getByRole('button', { name: 'Menu' }).click()
   assert.match(await page.locator('#links a[href="#contacto"]').textContent(), /●/)
+  assert.equal(
+    await page.locator('#links [aria-current="location"]').getAttribute('href'),
+    '#contacto',
+  )
   await page.keyboard.press('Escape')
   await page.locator('button[aria-expanded="false"]:focus').waitFor()
 })

@@ -6,24 +6,12 @@ import { numberLabel } from '@/utils/formatting'
 
 const count = experience.length
 const stops = experience.map((_, i) => i / Math.max(1, count - 1))
-
-function activeStep(progress: number) {
-  return Math.round(progress * (count - 1))
-}
-
-function select(index: number) {
-  const section = document.getElementById('proceso')
-  const stage = section?.firstElementChild
-  if (!section || !stage) return
-  const distance = section.offsetHeight - stage.clientHeight
-  window.scrollBy({ top: section.getBoundingClientRect().top + distance * (stops[index] ?? 0) })
-}
 </script>
 
 <template>
   <UiScrollScene
     id="proceso"
-    v-slot="{ progress }"
+    v-slot="{ progress, stopIndex, scrollToStop }"
     class="relative -mt-[100svh] bg-paper"
     :stops="stops"
     :height="100 + (count - 1) * 50 + 'svh'"
@@ -41,14 +29,14 @@ function select(index: number) {
       <ExperienceTrail
         class="terrain"
         :progress="progress"
-        :active="activeStep(progress)"
-        @select="select"
+        :active="stopIndex"
+        @select="scrollToStop"
       />
       <ol aria-live="polite">
         <li
           v-for="(job, i) in experience"
           :key="job.company"
-          :aria-current="activeStep(progress) === i ? 'step' : undefined"
+          :aria-current="stopIndex === i ? 'step' : undefined"
         >
           <div class="flex items-center gap-4">
             <img
@@ -75,15 +63,7 @@ function select(index: number) {
                   <circle cx="13" cy="4" r="2" />
                   <path d="M3 12V1m0 11C3 7 13 12 13 6" />
                 </svg>
-                {{
-                  i === 0
-                    ? 'HEAD → main'
-                    : job.education
-                      ? 'git init'
-                      : i === count - 2
-                        ? 'initial commit'
-                        : 'branch / ' + job.company.split(' ')[0]?.toLowerCase()
-                }}
+                {{ job.commitLabel }}
               </div>
               <p class="caption">{{ job.period }}</p>
             </div>
@@ -95,22 +75,22 @@ function select(index: number) {
       </ol>
       <div class="controls flex items-center gap-3">
         <button
+          type="button"
           aria-label="Newer milestone"
-          :disabled="activeStep(progress) === 0"
-          @click="select(activeStep(progress) - 1)"
+          :disabled="stopIndex === 0"
+          @click="scrollToStop(stopIndex - 1)"
         >
           ←
         </button>
         <button
+          type="button"
           aria-label="Older milestone"
-          :disabled="activeStep(progress) === count - 1"
-          @click="select(activeStep(progress) + 1)"
+          :disabled="stopIndex === count - 1"
+          @click="scrollToStop(stopIndex + 1)"
         >
           →
         </button>
-        <div class="ml-3 text-xs">
-          {{ numberLabel(activeStep(progress)) }} / {{ numberLabel(count - 1) }}
-        </div>
+        <div class="ml-3 text-xs">{{ numberLabel(stopIndex) }} / {{ numberLabel(count - 1) }}</div>
       </div>
     </div>
   </UiScrollScene>

@@ -33,7 +33,7 @@ export const sections = [
 ] as const
 
 export const experience: {
-  education?: boolean
+  commitLabel: string
   image: string
   company: string
   role: string
@@ -43,6 +43,7 @@ export const experience: {
   {
     image: nextportImage,
     company: 'NextPort.AI',
+    commitLabel: 'HEAD → main',
     role: 'Angular Frontend Engineer',
     period: 'Sep 2025 – Present',
     description: 'I build web interfaces with Angular while working from Algeciras.',
@@ -50,6 +51,7 @@ export const experience: {
   {
     image: frogedImage,
     company: 'FROGED',
+    commitLabel: 'branch / froged',
     role: 'Frontend Engineer',
     period: 'Mar 2024 – Sep 2025',
     description:
@@ -58,6 +60,7 @@ export const experience: {
   {
     image: diviloImage,
     company: 'Divilo',
+    commitLabel: 'branch / divilo',
     role: 'Frontend Engineer',
     period: 'Sep 2023 – Jan 2024',
     description:
@@ -66,6 +69,7 @@ export const experience: {
   {
     image: kairosImage,
     company: 'Kairós Digital Solutions',
+    commitLabel: 'branch / kairós',
     role: 'Frontend Web Developer',
     period: 'Jul 2021 – Sep 2023',
     description: 'I led frontend development at Wegow, building web apps with Vue.js and Nuxt.',
@@ -73,15 +77,16 @@ export const experience: {
   {
     image: kaikooImage,
     company: 'Kaikoo',
+    commitLabel: 'initial commit',
     role: 'Frontend Developer',
     period: 'Dec 2020 – Jun 2021',
     description:
       'I contributed to the Vue.js and Nuxt frontend, then added Cypress tests during my internship.',
   },
   {
-    education: true,
     image: educationImage,
     company: 'IES Saladillo',
+    commitLabel: 'git init',
     role: 'Multiplatform Application Development (DAM)',
     period: '2018 – 2021',
     description:

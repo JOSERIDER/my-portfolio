@@ -62,9 +62,6 @@
 @utility caption {
   @apply uppercase text-[12px] leading-[1.45] tracking-[.02em];
 }
-@utility glass {
-  @apply rounded-[24px] border border-light-blue bg-icy-aqua/65 shadow-xl shadow-blue-slate/10 backdrop-blur-xl;
-}
 @utility floating {
   @apply bg-icy-aqua/95 text-ink shadow-floating backdrop-blur-xl;
 }

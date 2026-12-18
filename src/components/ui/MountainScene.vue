@@ -7,15 +7,16 @@ const props = withDefaults(
 )
 const dawn = props.phase === 'sunrise'
 const layers = dawn ? ['far', 'west', 'near', 'east'] : ['far', 'near', 'east']
-const commits = [
-  [7, 86, 'initial commit'],
-  [27, 57, 'checkout -b explore'],
-  [46, 22, 'merge experience'],
-  [64, 56, 'HEAD → main'],
-  [90, 9, 'next commit?'],
-] as const
-
-const nodes = dawn ? [commits[0], [27, 57, 'journey begins'] as const] : commits
+const initialCommit = { x: 7, y: 86, label: 'initial commit' }
+const nodes: { x: number; y: number; label: string; href?: string }[] = dawn
+  ? [initialCommit, { x: 27, y: 57, label: 'journey begins' }]
+  : [
+      initialCommit,
+      { x: 27, y: 57, label: 'checkout -b explore' },
+      { x: 46, y: 22, label: 'merge experience' },
+      { x: 64, y: 56, label: 'HEAD → main' },
+      { x: 90, y: 9, label: 'next commit?', href: '#contacto' },
+    ]
 
 // Use noon UTC on the Spanish calendar date even when the visitor is overseas.
 const timeZone = 'Europe/Madrid'
@@ -78,10 +79,10 @@ const clock = new Intl.DateTimeFormat('en-GB', {
         </g>
       </svg>
       <component
-        :is="!dawn && i === nodes.length - 1 ? 'a' : 'span'"
-        v-for="([x, y, label], i) in nodes"
+        :is="href ? 'a' : 'span'"
+        v-for="{ x, y, label, href } in nodes"
         :key="label"
-        :href="!dawn && i === nodes.length - 1 ? '#contacto' : undefined"
+        :href="href"
         class="node pointer-events-auto"
         :style="{ left: x + '%', top: y + '%' }"
         tabindex="0"
@@ -98,8 +99,9 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 </template>
 <style scoped>
 .sky {
+  --sky-gradient: linear-gradient(#0b192e 0%, #24344ac9 26%, #b0727266 47%, #ffb490 63%);
   background:
-    linear-gradient(#0b192e 0%, #24344ac9 26%, #b0727266 47%, #ffb490 63%),
+    var(--sky-gradient),
     url('@/assets/hero/portada-nubes.webp') center/cover;
 }
 .stars i {
@@ -221,11 +223,13 @@ path {
 .node:is(:hover, :focus) .tag {
   opacity: 1;
 }
-@media (width<700px) {
+@media (width<700px), (max-aspect-ratio: 1/1) {
   .sun {
     top: 32%;
     width: min(15vw, 10vh);
   }
+}
+@media (width<700px) {
   .signature {
     top: 45%;
   }
@@ -244,12 +248,6 @@ path {
   }
   .trail {
     inset: 57% 0 21%;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .sun {
-    top: 32%;
-    width: min(15vw, 10vh);
   }
 }
 @media (max-height: 650px) {
@@ -321,9 +319,7 @@ path {
   background: #13263e;
 }
 .sunrise .sky {
-  background:
-    linear-gradient(#193754 0%, #456689ba 26%, #dda09466 47%, #ffbf97 63%),
-    url('@/assets/hero/portada-nubes.webp') center/cover;
+  --sky-gradient: linear-gradient(#193754 0%, #456689ba 26%, #dda09466 47%, #ffbf97 63%);
   transform: scale(1.08) translateY(calc(-3% * var(--travel)));
 }
 .sunrise .stars {
@@ -397,7 +393,6 @@ path {
   }
   .sunrise .sun {
     top: 60%;
-    left: 14%;
   }
 }
 @media (height<500px) {
