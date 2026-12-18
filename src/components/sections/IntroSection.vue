@@ -36,6 +36,7 @@ function coverStyle(progress: number) {
     <UiScrollScene
       id="inicio"
       v-slot="{ progress }"
+      tabindex="-1"
       :stops="[0, 0.4, 0.62, 0.62, 1]"
       height="var(--intro-height)"
       class="story"

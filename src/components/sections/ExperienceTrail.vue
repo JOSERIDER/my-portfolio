@@ -1,0 +1,327 @@
+<script setup lang="ts">
+import { experience } from '@/data/portfolio'
+
+defineProps<{ active: number; progress: number }>()
+defineEmits<{ select: [index: number] }>()
+
+// Each contour expands from the summit. The same folds carry down the slope.
+function contour(t: number) {
+  const points = []
+  for (let i = 0; i < 180; i++) {
+    const a = (i * Math.PI) / 90
+    const fold = a + 0.19 * Math.sin(4 * t + a)
+    const radius =
+      1 +
+      0.1 * Math.sin(5 * fold) +
+      0.06 * Math.sin(9 * fold + 2 * t) +
+      0.045 * Math.cos(14 * fold) +
+      0.018 * Math.sin(27 * fold + 5 * t)
+    const x = 484 - 94 * t + 344 * t * radius * Math.cos(a)
+    const y = 56 + 364 * t + 124 * t * radius * Math.sin(a)
+    points.push(Math.round(x) + ',' + Math.round(y))
+  }
+  return 'M' + points.join(' ') + 'Z'
+}
+const contours = Array.from({ length: 61 }, (_, i) => contour(1 - i / 61))
+const steps = [
+  [500, 182],
+  [345, 245],
+  [515, 310],
+  [298, 383],
+  [191, 424],
+] as const
+const segments = [
+  'M500 182 C495 225 345 185 345 245',
+  'M345 245 C345 304 515 248 515 310',
+  'M515 310 C515 372 325 318 298 383',
+  'M298 383 C271 448 211 372 191 424',
+  'M191 424 C180 467 256 480 236 520 S173 548 142 574',
+]
+const trail = segments.join(' ')
+</script>
+
+<template>
+  <div class="map" role="group" aria-label="Career trail">
+    <svg viewBox="0 0 800 600" class="size-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="sunrise" x2="0" y2="1">
+          <stop stop-color="#ff8577" />
+          <stop offset="1" stop-color="#ffe7bc" />
+        </linearGradient>
+        <linearGradient id="mist" x2="0" y2="1">
+          <stop stop-color="#fff" />
+          <stop offset=".6" stop-color="#effbf9" stop-opacity=".95" />
+          <stop offset="1" stop-color="#c5e1e3" stop-opacity=".42" />
+        </linearGradient>
+        <pattern id="survey" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M17 20h6m-3 -3v6" stroke="#78aca7" />
+        </pattern>
+      </defs>
+      <rect width="800" height="600" fill="url(#survey)" opacity=".48" />
+      <circle cx="570" cy="169" r="127" fill="url(#sunrise)" />
+      <g stroke="var(--color-paper)" stroke-width="3">
+        <path v-for="i in 12" :key="i" :d="`M430 ${154 + i * 10}h280`" />
+      </g>
+      <g v-once stroke-linejoin="round">
+        <path
+          v-for="(d, i) in contours"
+          :key="i"
+          :d="d"
+          :fill="`hsl(${187 - i * 0.31} 34% ${22 + i * 1.17}%)`"
+          :stroke="i < 29 ? '#b8f2e66b' : '#224e5777'"
+          :stroke-width="i % 5 ? 1 : 1.8"
+        />
+      </g>
+      <g fill="none" stroke-linecap="round">
+        <path
+          d="M500 182 C516 222 597 190 597 240 S515 268 515 310 M345 245 C345 289 244 242 244 315 S298 337 298 383"
+          stroke="#faf3dd"
+          stroke-width="3"
+          stroke-dasharray="6 7"
+        />
+        <g fill="#ffa69e" stroke="#24363d" stroke-width="3">
+          <circle cx="597" cy="240" r="7" />
+          <circle cx="244" cy="315" r="7" />
+        </g>
+        <path :d="trail" stroke="#fafff7" stroke-width="8" />
+        <path :d="trail" stroke="#192e36" stroke-width="4" />
+        <path
+          v-for="(segment, i) in segments"
+          :key="segment"
+          :d="segment"
+          stroke="#ed6957"
+          stroke-width="5"
+          pathLength="1"
+          stroke-dasharray="1"
+          :stroke-dashoffset="Math.min(1, Math.max(0, i + 1 - progress * segments.length))"
+        />
+      </g>
+      <g
+        fill="none"
+        stroke="#23434a"
+        stroke-dasharray="4 9"
+        stroke-linecap="round"
+        stroke-width="3.5"
+      >
+        <path d="M500 182 C502 144 421 169 435 122 Q444 90 483 69" />
+        <path d="M500 182 C500 146 566 174 555 125 Q553 112 532 101" />
+        <path d="M436 135 Q430 108 360 110" />
+      </g>
+      <g fill="url(#mist)" stroke="#fff" stroke-width="1.5">
+        <path
+          d="M251 84 Q277 73 313 71 Q333 46 367 54 C374 17 429 3 455 43 Q490 31 505 58 Q557 57 586 80 C510 98 342 91 251 84Z"
+        />
+        <path
+          d="M414 113 Q437 101 483 100 Q508 74 542 85 C554 56 613 54 630 89 Q669 82 681 102 Q729 104 754 117 Q580 134 414 113Z"
+        />
+      </g>
+      <path
+        d="M321 65 Q393 58 454 64 M519 95 Q586 91 658 99"
+        stroke="#fff"
+        stroke-width="3"
+        fill="none"
+      />
+    </svg>
+    <a
+      class="future"
+      href="#contacto"
+      aria-label="next commit? Contact"
+      aria-describedby="invitation"
+    >
+      <span id="invitation" class="invite">
+        <strong>The next chapter is unwritten.</strong>
+        Maybe we could build it together.
+      </span>
+      <span class="tag">next commit? ↗</span>
+      <span class="beacon"></span>
+    </a>
+    <button
+      v-for="([x, y], i) in steps"
+      :key="i"
+      class="print"
+      :style="{ left: x / 8 + '%', top: y / 6 + '%' }"
+      :aria-label="experience[i]?.company"
+      :aria-pressed="active === i"
+      @click="$emit('select', i)"
+    >
+      <span aria-hidden="true">
+        <svg
+          viewBox="0 0 24 30"
+          fill="currentColor"
+          :style="{ transform: 'rotate(' + (i % 2 ? -26 : 26) + 'deg)' }"
+        >
+          <path d="M6 17C2 12 3 2 10 1c6-1 10 5 9 11l-2 5H6Zm1 3h10v5c-1 5-10 5-10 0Z" />
+          <path
+            d="m5 7 6 3 8-3M5 12l6 3 8-3M7 24l5 2 5-2"
+            stroke="var(--sole)"
+            fill="none"
+            stroke-width="1.6"
+          />
+        </svg>
+      </span>
+      <b class="year" aria-hidden="true">
+        <span class="date">{{ experience[i]?.period.match(/\d{4}/)?.[0] }}</span>
+      </b>
+    </button>
+    <button
+      class="trailhead"
+      aria-label="IES Saladillo, tying my boots before the climb"
+      :aria-pressed="active === steps.length"
+      @click="$emit('select', steps.length)"
+    >
+      <img src="../../assets/experience/trailhead.svg" alt="" width="160" height="134" />
+      <b class="year" aria-hidden="true"><span>2018</span></b>
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.map {
+  position: relative;
+  aspect-ratio: 4/3;
+  width: 100%;
+  container-type: inline-size;
+}
+.print {
+  position: absolute;
+  translate: -50% -50%;
+  width: max(44px, 6.4%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+}
+.print > span {
+  --sole: var(--color-paper);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: max(27px, 5cqw);
+  aspect-ratio: 1;
+  background: var(--sole);
+  border: 2px solid;
+  transition: scale 0.3s;
+}
+.print svg {
+  width: 52%;
+}
+.print:hover > span,
+.print[aria-pressed='true'] > span {
+  --sole: var(--color-powder-blush);
+  scale: 1.22;
+  box-shadow: 0 0 0 5px #ffffff80;
+}
+.year {
+  position: absolute;
+  right: calc(50% + max(21px, 4.2cqw));
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: clamp(10px, 1.8cqw, 15px);
+  padding: 0 0.45em;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.print:is(:nth-of-type(3), :nth-of-type(4)) .year {
+  right: auto;
+  left: calc(50% + max(21px, 4.2cqw));
+}
+.trailhead {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 21%;
+  border-radius: 50%;
+}
+.trailhead img {
+  width: 100%;
+  transform-origin: 82% 92%;
+  transition: transform 0.35s var(--ease-out);
+  filter: drop-shadow(0 0 2px var(--color-paper));
+}
+.trailhead .year {
+  right: auto;
+  left: 100%;
+  bottom: 0;
+}
+.trailhead:is(:hover, [aria-pressed='true']) img {
+  transform: scale(1.13);
+}
+.trailhead:is(:hover, [aria-pressed='true']) .year {
+  background: var(--color-powder-blush);
+  color: var(--color-ink);
+}
+.future {
+  position: absolute;
+  right: 55%;
+  top: 18.333%;
+  translate: 50% -50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  border-radius: 50%;
+}
+.tag {
+  position: absolute;
+  right: calc(50% + max(14px, 3cqw));
+  white-space: nowrap;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: clamp(10px, 2cqw, 17px);
+  padding: 0.28em 0.65em;
+  border-radius: 2em;
+}
+.beacon {
+  width: clamp(13px, 3cqw, 23px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--color-powder-blush);
+  animation: pulse 2.4s ease-out infinite;
+}
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 #f47765a1;
+  }
+  75%,
+  to {
+    box-shadow: 0 0 0 1.65cqw #f4776500;
+  }
+}
+.invite {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: max-content;
+  max-width: min(76cqw, 290px);
+  font: clamp(12px, 2cqw, 15px)/1.45 var(--font-sans);
+  padding: 0.85em 1em;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: 14px;
+  box-shadow: var(--shadow-floating);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.invite strong {
+  display: block;
+  color: var(--color-powder-blush);
+}
+.future:is(:hover, :focus-visible) .invite {
+  visibility: visible;
+  opacity: 1;
+}
+.future:is(:hover, :focus-visible) .tag {
+  background: var(--color-powder-blush);
+  color: var(--color-ink);
+}
+@container (width < 560px) {
+  .invite {
+    right: auto;
+    left: 50%;
+    translate: -45% 0;
+  }
+}
+</style>

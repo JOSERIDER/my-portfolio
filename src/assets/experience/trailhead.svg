@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134">
+  <ellipse cx="79" cy="125" rx="76" ry="6" fill="#204854" opacity=".22"/>
+  <g stroke="#192e36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Back boot and folded leg -->
+    <path fill="#f3bf85" d="M25 105l-6 15-13-3-3-24q5-5 10 1l4 10z"/>
+    <path fill="#192e36" d="M4 93l4 24h-4L1 95z"/>
+    <path fill="#335361" d="M43 58l24 2 11 48q2 15-12 15l-47-3 3-18 29 1-13-25z"/>
+    <path fill="#203841" d="M39 59q-8 22 8 29 9 4 21-4l22-17 13 38 18-4-13-49q-2-12-16-9L62 54z"/>
+    <path fill="#faf3dd" d="M104 102l14-4 3 12-15 2z"/>
+    <path fill="#ef9869" d="M101 106l18-3 8 8q18 1 17 11h-43z"/>
+    <path fill="#192e36" d="M100 121h45v4h-45z"/>
+    <path fill="none" stroke="#faf3dd" d="M115 112l7-3m-2 7 7-4"/>
+    <!-- Jacket and pack -->
+    <path fill="none" stroke-width="12" d="M83 31l33 23 19 39"/>
+    <path fill="none" stroke="#e98269" stroke-width="7" d="M83 31l33 23 19 39"/>
+    <path fill="#ffa69e" d="M32 63q8-30 30-42 21-11 38 7l-6 22-23 6-7 14z"/>
+    <path fill="#69b7ac" d="M16 53Q5 41 35 13 49 1 63 14l6 9-35 42z"/>
+    <path fill="#397578" d="M14 47q-8-4 5-23l10-9 12 10-20 27z"/>
+    <path fill="none" d="M61 22q25-4 20 24M35 55l36-6"/>
+    <!-- Downturned face and cap -->
+    <path fill="#ffc899" d="M94 21l23 13-6 12-5-1-6 7q-6 0-13-15z"/>
+    <path fill="#192e36" d="M90 33q-8-17 6-20l18 11-10 10-4-4-4 8z"/>
+    <path fill="#ff806c" d="M89 18q9-22 26-9 11 8 4 24l8 13z"/>
+    <path d="M104 39l2 1"/>
+    <!-- Hands pull the two ends of the lace -->
+    <path fill="#ffa69e" d="M72 34q9-7 15 4l5 29 19 24-11 9-25-24-9-28"/>
+    <path fill="#ffc899" d="M101 98l8-6 7 6q3 8-7 7zM131 92l8-4 2 10q-4 7-10 1z"/>
+    <path fill="none" stroke="#fff9dc" stroke-width="3" d="M112 102l9 6 14-10"/>
+  </g>
+</svg>

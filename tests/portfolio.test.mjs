@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 import process from 'node:process'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -60,8 +60,13 @@ for (const width of [390, 1280]) {
       'Divilo',
       'Kairós Digital Solutions',
       'Kaikoo',
+      'IES Saladillo',
     ])
-    assert.equal(await page.locator('#proceso [aria-hidden=true] span').count(), count)
+    const trail = page.getByRole('group', { name: 'Career trail' })
+    assert.equal(await trail.getByRole('button').count(), count)
+    await trail.getByRole('button', { name: /IES Saladillo/ }).click()
+    await cards.last().and(page.locator('[aria-current="step"]')).waitFor()
+    assert.match(await cards.last().innerText(), /2018 – 2021/)
     for (let i = 0; i < count; i++) {
       await page.locator('#proceso').evaluate(
         (scene, fraction) => {
@@ -80,6 +85,15 @@ for (const width of [390, 1280]) {
         .locator('img')
         .evaluate((img) => img.decode())
     }
+    const next = trail.getByRole('link', { name: /next commit/ })
+    await trail.getByRole('button').first().press('Shift+Tab')
+    await next.getByText('The next chapter is unwritten.').waitFor()
+    await next.press('Enter')
+    await page.waitForURL('**/#contacto')
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#contacto form').getBoundingClientRect().top < window.innerHeight,
+    )
     assert.deepEqual(
       await page.locator('#links a').evaluateAll((links) => links.map((link) => link.hash)),
       ['#inicio', '#enfoque', '#sobre-mi', '#proceso', '#contacto'],
@@ -116,3 +130,34 @@ for (const width of [390, 1280]) {
     assert.ok(bio && bio.y >= 0 && bio.y + bio.height <= 844 && bio.x + bio.width <= width)
   })
 }
+
+test('the summit waits for a new scroll gesture before returning to the hero', async (t) => {
+  const page = await visit(t, '/#contacto', { reducedMotion: 'no-preference' })
+  await page.evaluate(() =>
+    window.scrollTo({
+      top: document.body.scrollHeight - window.innerHeight - 80,
+      behavior: 'instant',
+    }),
+  )
+  await page.mouse.wheel(0, 180)
+  await page.waitForFunction(
+    () => window.scrollY + window.innerHeight >= document.body.scrollHeight - 1,
+  )
+  await page.waitForTimeout(400)
+  assert.equal(await page.locator('footer.returning').count(), 0)
+  await page.mouse.wheel(0, 120)
+  await page.locator('#inicio:focus').waitFor()
+  await page.locator('footer.returning').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+})
+
+test('reduced motion keeps the summit accessible until Back to top is selected', async (t) => {
+  const page = await visit(t, '/#contacto', { viewport: { width: 390, height: 844 } })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.mouse.wheel(0, 150)
+  const contact = page.getByRole('link', { name: 'next commit?', exact: true })
+  assert.equal(await contact.getAttribute('href'), '#contacto')
+  await contact.focus()
+  await page.getByRole('link', { name: 'Back to top' }).click()
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+})

@@ -1,3 +1,4 @@
+import educationImage from '@/assets/experience/education.svg'
 import nextportImage from '@/assets/experience/nextport.png'
 import frogedImage from '@/assets/experience/froged.png'
 import diviloImage from '@/assets/experience/divilo.png'
@@ -26,6 +27,7 @@ export const sections = [
 ] as const
 
 export const experience: {
+  education?: boolean
   image: string
   company: string
   role: string
@@ -69,5 +71,14 @@ export const experience: {
     period: 'Dec 2020 – Jun 2021',
     description:
       'I contributed to the Vue.js and Nuxt frontend, then added Cypress tests during my internship.',
+  },
+  {
+    education: true,
+    image: educationImage,
+    company: 'IES Saladillo',
+    role: 'Multiplatform Application Development (DAM)',
+    period: '2018 – 2021',
+    description:
+      'My trail started here. I learned to write code and build apps for different platforms.',
   },
 ]
