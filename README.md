@@ -1,6 +1,6 @@
 # Mi portfolio
 
-Vue 3, TypeScript, Vite and Tailwind CSS 4. The design reference is [Ángel Luis Creator](https://angelluiscreator.com/).
+Vue 3, TypeScript, Vite and Tailwind CSS 4. The Field Notes design uses the [desktop](https://www.figma.com/design/TFhuyt6oD4FGn9QqVciOaM/Portfolio?node-id=40-4328) and [mobile](https://www.figma.com/design/TFhuyt6oD4FGn9QqVciOaM/Portfolio?node-id=58-4251) layouts.
 
 Run `npm ci` and `npm run dev` for development. `npm run build` runs vue-tsc and produces the static site in dist. Use `npm run preview` to serve that build.
 
@@ -11,39 +11,18 @@ Run `npm test` to build and exercise the production site in headless Chrome. Pla
 
 ## Design
 
-The Tailwind theme and local variable fonts are in [main.css](src/assets/main.css). The portrait switches from a side crop to a full-width crop below 900px. The content area is capped at 1440px with a gutter of clamp(18px, 4vw, 56px).
+[main.css](src/assets/main.css) defines the charcoal surface, warm white text, six-stop signature gradient, and local Inter and Geist Mono fonts. Below 900px the layout stacks the portrait and moves the skills list under the landscape.
 
-| Role                     | Value                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| Background and text      | `paper`, `ink`, `blue-slate`                                                   |
-| Controls and links       | `icy-aqua`, `vanilla-cream`, `accent`                                          |
-| Gradients and highlights | `light-blue`, `icy-aqua`, `powder-blush`                                       |
-| Hero                     | Inter Tight 500, clamp(36px, 4.4vw, 84px), line height 1.02, tracking -0.045em |
-| Mobile hero              | Inter Tight 500, min(9.4vw, 52px)                                              |
-| Section headings         | Inter Tight 500, clamp(32px, 3.8vw, 72px)                                      |
-| Captions                 | Geist Mono 400, 12px, tracking 0.02em                                          |
-| Buttons                  | Inter 500, 14px, 40px high                                                     |
-| Opening reveal           | 150ms delay, 1.3s expansion                                                    |
-| Standard ease-out        | cubic-bezier(.22, 1, .36, 1)                                                   |
+[UiScrollScene.vue](src/components/ui/UiScrollScene.vue) owns the sticky stage, anchor positions and career stops. [App.vue](src/App.vue) coordinates the transitions in viewport heights. The first 4.35 viewport heights cover Home through About. The foreground ridge reveals Approach by 25%, the phrase holds until 50%, then the entire phrase scales from its center to fill the viewport. The letters fade into charcoal at 80% and the profile starts to appear at 83%. The portrait keeps its final dimensions and the biography fades in slightly later. [MountainScene.vue](src/components/ui/MountainScene.vue) interpolates the same [SVG contours](src/data/ridges.ts) between Experience, Skills and Contact. Keep the year coordinates in [ExperienceTrail.vue](src/components/sections/ExperienceTrail.vue) aligned with the career peak when editing the artwork.
 
-## Components
-
-[App.vue](src/App.vue) composes the section components. The [UI library](src/components/ui) uses Vue single-file components with typed props and slots.
-
-| Component     | Usage                                                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| UiActionPill  | Supply href for a link or type and a click handler for a button. The default slot supplies its label.                 |
-| UiSocialLinks | Use compact for the social links in the footer, or omit it to include the email link.                                 |
-| UiScrollScene | Set the height and stops. The slot exposes scroll progress, the active stop index and a function to scroll to a stop. |
-
-The floating navigation is in [SiteMenu.vue](src/components/layout/SiteMenu.vue). Section IDs, social links and career milestones live in [portfolio.ts](src/data/portfolio.ts).
+Reduced motion and short viewports use ordinary document flow. Select a year to read the corresponding entry. Select the JA monogram for Quick Overview. `#enfoque` lands on the readable phrase and `#sobre-mi` goes directly to the profile.
 
 ## Content and integrations
 
-Configure the hero and contact section in `.env.local` for development or set the variables in your hosting environment before building the site.
+Configure the profile and contact sections in `.env.local` for development or set the variables in your hosting environment before building the site.
 
-- `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. LinkedIn also appears in the hero.
-- `VITE_CV_URL` enables the download in the hero, menu and quick overview. For a PDF in `public/cv.pdf`, use `/cv.pdf`. The hero, menu and quick overview show inactive labels for unconfigured links.
+- `VITE_LINKEDIN_URL` and `VITE_GITHUB_URL` are the full URLs of your profiles. LinkedIn also appears in About.
+- `VITE_CV_URL` enables the download in About and Quick Overview. For a PDF in `public/cv.pdf`, use `/cv.pdf`. Unconfigured links appear as inactive labels.
 - `VITE_CONTACT_FORM_ENDPOINT` enables direct submission to a public form handler. Configure the handler to accept a form-encoded `POST` with `name`, `email` and `message`. The form requests JSON and stays on the page. Return a 2xx response on acceptance and an error status on failure. Cross-origin handlers must allow the site origin via CORS so the browser can confirm acceptance. The footer form confirms acceptance by the handler. Delivery to an inbox depends on the provider.
 - `VITE_CONTACT_EMAIL` enables email links. If only the email address is set, the form opens a draft in the visitor’s email app. Without either contact variable, visitors can copy the message locally. The site does not send it.
 

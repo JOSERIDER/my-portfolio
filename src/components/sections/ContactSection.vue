@@ -3,6 +3,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { contactFormEndpoint, contactSocials, email } from '@/data/portfolio'
 import UiActionPill from '@/components/ui/UiActionPill.vue'
 
+defineProps<{ mobile: boolean }>()
 const name = ref('')
 const address = ref('')
 const message = ref('')
@@ -54,19 +55,19 @@ async function submit() {
 </script>
 
 <template>
-  <section aria-labelledby="contact-title" class="contact relative">
-    <h2 id="contact-title" class="caption flex items-center gap-3 text-icy-aqua">
-      <span class="size-2 rounded-full bg-powder-blush"></span>
-      Contact
-    </h2>
-    <p class="headline font-display font-medium">
-      Every summit
-      <br />
-      is a new beginning.
-    </p>
+  <section aria-label="Contact" class="contact relative">
+    <div class="invitation">
+      <span v-if="!mobile" class="micro">Algeciras, Spain</span>
+      <h2 class="signature">Let’s talk.</h2>
+      <p>
+        Have a project in mind or a trail to recommend?
+        <br v-if="!mobile" />
+        I’d love to hear from you.
+      </p>
+    </div>
     <form
       ref="form"
-      class="grid grid-cols-2 gap-x-6"
+      class="grid grid-cols-1 desk:grid-cols-2 gap-x-6"
       :aria-busy="state === 'sending'"
       @submit.prevent="submit"
       @input="state = 'idle'"
@@ -131,7 +132,11 @@ async function submit() {
         </p>
       </div>
     </form>
-    <nav v-if="contactSocials.length" aria-label="Social profiles" class="flex flex-wrap gap-7">
+    <nav
+      v-if="contactSocials.length"
+      aria-label="Social profiles"
+      class="social flex flex-wrap gap-7"
+    >
       <a
         v-for="profile in contactSocials"
         :key="profile.name"
@@ -150,17 +155,30 @@ async function submit() {
 <style scoped>
 @reference "../../assets/main.css";
 .contact {
-  width: min(46vw, 590px);
+  display: grid;
+  grid-template-columns: 48% 44.4%;
+  justify-content: space-between;
+  margin: 16.8svh var(--spacing-gutter) 0;
 }
-.headline {
-  font-size: clamp(36px, min(4.65vw, 7.6svh), 64px);
-  line-height: 0.97;
-  letter-spacing: -0.05em;
-  margin-top: 16px;
+.invitation {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+h2 {
+  font-size: min(9.16vw, 15svh);
+  letter-spacing: -0.08em;
+}
+.invitation p {
+  font-size: clamp(16px, min(1.53vw, 2.6svh), 24px);
+  line-height: 1.38;
+  letter-spacing: -0.02em;
 }
 form {
-  margin-block: clamp(24px, 4svh, 48px) 14px;
-  row-gap: clamp(20px, 3svh, 36px);
+  row-gap: 22px;
+}
+.social {
+  margin-top: 8px;
 }
 label {
   @apply font-sans text-sm min-w-0 text-paper/85;
@@ -170,10 +188,10 @@ label:focus-within {
 }
 input,
 textarea {
-  @apply block w-full min-w-0 bg-transparent border-b border-paper/50 text-paper text-base py-2 rounded-none focus:border-icy-aqua;
+  @apply block w-full min-w-0 bg-transparent border-b border-paper/50 text-paper text-[16px] py-2 rounded-none focus:border-icy-aqua;
 }
 textarea {
-  resize: vertical;
+  resize: none;
 }
 .send {
   background: var(--color-powder-blush);
@@ -190,18 +208,57 @@ textarea {
 .status:empty {
   display: none;
 }
-@media (width<800px) {
+
+@media (width<900px) {
   .contact {
-    width: 100%;
+    display: block;
+    margin-top: max(140px, 17svh);
   }
-  .headline {
-    font-size: clamp(27px, 7.9vw, 44px);
-    margin-top: 10px;
+  h2 {
+    font-size: min(19.48vw, 10svh);
+  }
+  .invitation {
+    gap: 10px;
+  }
+  .invitation p {
+    font-size: 17px;
   }
   form {
-    margin-block: clamp(134px, 23svh, 200px) 6px;
-    column-gap: 18px;
-    row-gap: 14px;
+    margin-top: 18px;
+    row-gap: 9px;
+  }
+  input,
+  textarea {
+    padding-block: 5px;
+  }
+  .status {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+  .social {
+    margin-top: 0;
+  }
+  .social a {
+    font-size: 11px;
+  }
+}
+@media (width<900px) and (height<790px) {
+  .contact {
+    margin-top: 16svh;
+  }
+  h2 {
+    font-size: 54px;
+  }
+  .invitation p {
+    font-size: 15px;
+  }
+  form {
+    margin-top: 10px;
+    row-gap: 5px;
+  }
+  input,
+  textarea {
+    padding-block: 2px;
   }
 }
 </style>

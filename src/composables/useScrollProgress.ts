@@ -1,18 +1,7 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { ramp } from '@/utils/animation'
 
-// All nearby scenes read geometry in the same frame, before Vue patches the DOM.
-const activeScenes = new Set<() => void>()
-let frame: number | undefined
-
-function scheduleMeasurements() {
-  if (frame !== undefined) return
-  frame = requestAnimationFrame(() => {
-    frame = undefined
-    activeScenes.forEach((measure) => measure())
-  })
-}
-
+// Stop positions are fractions of the scrollable distance, in data order.
 export function useScrollProgress(
   scene: Ref<HTMLElement | null>,
   stage: Ref<HTMLElement | null>,
@@ -20,70 +9,41 @@ export function useScrollProgress(
 ) {
   const progress = ref(0)
   const stopIndex = ref(0)
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  const distance = ref(1)
-
-  function scrollDistance(sceneElement: HTMLElement, stageElement: HTMLElement) {
-    return sceneElement.offsetHeight - stageElement.offsetHeight
-  }
+  let frame = 0
+  let distance = 0
 
   function measure() {
-    if (!scene.value) return
-    const fraction = ramp(-scene.value.getBoundingClientRect().top, 0, distance.value)
-    stopIndex.value = Math.max(0, Math.round(fraction * (stops.length - 1)))
-    progress.value = reducedMotion.matches ? (stops[stopIndex.value] ?? fraction) : fraction
-  }
-
-  function resize() {
+    frame = 0
     if (!scene.value || !stage.value) return
-    distance.value = Math.max(1, scrollDistance(scene.value, stage.value))
-    measure()
+    distance = scene.value.offsetHeight - stage.value.offsetHeight
+    const value = distance > 0 ? ramp(-scene.value.getBoundingClientRect().top, 0, distance) : 0
+    progress.value = value
+    stopIndex.value = stops.reduce(
+      (nearest, stop, i) =>
+        Math.abs(stop - value) < Math.abs(stops[nearest]! - value) ? i : nearest,
+      0,
+    )
   }
-
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(measure)
+  }
   function scrollToStop(index: number) {
     const stop = stops[index]
-    if (stop === undefined || !scene.value || !stage.value) return
-    const top = scene.value.getBoundingClientRect().top
-    window.scrollBy({ top: top + scrollDistance(scene.value, stage.value) * stop })
+    if (stop === undefined || !scene.value || distance <= 0) return
+    window.scrollBy({ top: scene.value.getBoundingClientRect().top + distance * stop })
   }
-
-  function deactivate() {
-    activeScenes.delete(measure)
-    if (activeScenes.size) return
-    window.removeEventListener('scroll', scheduleMeasurements)
-    if (frame !== undefined) cancelAnimationFrame(frame)
-    frame = undefined
-  }
-
-  const sizeObserver = new ResizeObserver(resize)
-  const visibilityObserver = new IntersectionObserver(
-    ([entry]) => {
-      if (entry?.isIntersecting) {
-        activeScenes.add(measure)
-        window.addEventListener('scroll', scheduleMeasurements, { passive: true })
-      } else {
-        deactivate()
-      }
-      measure()
-    },
-    { rootMargin: '250px 0px' },
-  )
-
+  const observer = new ResizeObserver(schedule)
   onMounted(() => {
     if (!scene.value || !stage.value) return
-    resize()
-    sizeObserver.observe(scene.value)
-    sizeObserver.observe(stage.value)
-    visibilityObserver.observe(scene.value)
-    reducedMotion.addEventListener('change', measure)
+    observer.observe(scene.value)
+    observer.observe(stage.value)
+    measure()
+    window.addEventListener('scroll', schedule, { passive: true })
   })
-
   onUnmounted(() => {
-    deactivate()
-    sizeObserver.disconnect()
-    visibilityObserver.disconnect()
-    reducedMotion.removeEventListener('change', measure)
+    observer.disconnect()
+    window.removeEventListener('scroll', schedule)
+    cancelAnimationFrame(frame)
   })
-
-  return { progress, distance, stopIndex, scrollToStop }
+  return { progress, stopIndex, scrollToStop }
 }

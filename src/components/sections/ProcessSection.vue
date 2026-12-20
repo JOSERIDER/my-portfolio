@@ -1,260 +1,146 @@
 <script setup lang="ts">
-import UiScrollScene from '@/components/ui/UiScrollScene.vue'
-import ExperienceTrail from './ExperienceTrail.vue'
+import { computed, ref, type CSSProperties } from 'vue'
 import { experience } from '@/data/portfolio'
-import { numberLabel } from '@/utils/formatting'
-
-const count = experience.length
-const stops = experience.map((_, i) => i / Math.max(1, count - 1))
+import ChapterNav from '@/components/ui/ChapterNav.vue'
+import MountainScene from '@/components/ui/MountainScene.vue'
+import ExperienceTrail from './ExperienceTrail.vue'
+const props = defineProps<{
+  pinned: boolean
+  camera: CSSProperties
+  selected: number
+  mobile: boolean
+}>()
+const emit = defineEmits<{ select: [index: number] }>()
+const manual = ref(0)
+const current = computed(() => (props.pinned ? props.selected : manual.value))
+const job = computed(() => experience[current.value]!)
+function select(i: number) {
+  manual.value = i
+  if (props.pinned) emit('select', i)
+}
 </script>
-
 <template>
-  <UiScrollScene
-    id="proceso"
-    v-slot="{ progress, stopIndex, scrollToStop }"
-    class="relative -mt-[100svh] bg-surface [&>.sticky]:overflow-visible"
-    :stops="stops"
-    :height="100 + (count - 1) * 50 + 'svh'"
-  >
-    <div class="wrap expedition">
-      <div class="intro">
-        <h2 class="caption text-icy-aqua">Experience</h2>
-        <p class="motto font-display font-medium tracking-tight">Still climbing.</p>
-        <p class="lead font-sans">
-          Every commit has brought me here.
-          <br />
-          There's still so much to explore.
-        </p>
-      </div>
-      <div class="terrain">
-        <ExperienceTrail :progress="progress" :active="stopIndex" @select="scrollToStop" />
-      </div>
-      <ol aria-live="polite">
-        <li
-          v-for="(job, i) in experience"
-          :key="job.company"
-          :aria-current="stopIndex === i ? 'step' : undefined"
-        >
-          <div class="flex items-center gap-4">
-            <img
-              loading="lazy"
-              decoding="async"
-              :src="job.image"
-              alt=""
-              width="58"
-              height="58"
-              class="rounded-xl"
-            />
-            <div>
-              <div class="flex gap-2 items-center text-icy-aqua text-sm mb-1">
-                <svg
-                  width="16"
-                  height="18"
-                  viewBox="0 0 16 18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  aria-hidden="true"
-                >
-                  <circle cx="3" cy="14" r="2" />
-                  <circle cx="13" cy="4" r="2" />
-                  <path d="M3 12V1m0 11C3 7 13 12 13 6" />
-                </svg>
-                {{ job.commitLabel }}
-              </div>
-              <p class="caption">{{ job.period }}</p>
-            </div>
-          </div>
-          <h3 class="font-display font-medium tracking-tight">{{ job.company }}</h3>
-          <p class="font-sans font-medium">{{ job.role }}</p>
-          <p class="description font-sans text-paper/75">{{ job.description }}</p>
-        </li>
-      </ol>
-      <div class="controls flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="Newer milestone"
-          :disabled="stopIndex === 0"
-          @click="scrollToStop(stopIndex - 1)"
-        >
-          ←
-        </button>
-        <button
-          type="button"
-          aria-label="Older milestone"
-          :disabled="stopIndex === count - 1"
-          @click="scrollToStop(stopIndex + 1)"
-        >
-          →
-        </button>
-        <div class="ml-3 text-xs">{{ numberLabel(stopIndex) }} / {{ numberLabel(count - 1) }}</div>
-      </div>
+  <section class="panel career" aria-label="Experience">
+    <MountainScene v-if="!pinned" :mobile="mobile" />
+    <ChapterNav label="04 Career" href="#habilidades" next="Skills ↓" />
+    <h2 class="signature">Experience</h2>
+    <div class="hint micro">
+      <span>{{ mobile ? 'Tap' : 'Select' }} a year to explore</span>
+      <button v-if="pinned && current !== 0" type="button" class="text-icy-aqua" @click="select(0)">
+        Latest ↑
+      </button>
+      <a href="#contacto" class="text-powder-blush">Next commit? ↗</a>
     </div>
-  </UiScrollScene>
+    <div aria-live="polite" class="job">
+      <article :key="job.company">
+        <div class="micro text-icy-aqua">{{ job.period }}&emsp; /&emsp; {{ job.commitLabel }}</div>
+        <h3 :class="{ long: job.company.length > 18 }">{{ job.company }}</h3>
+        <p>{{ job.role }}</p>
+        <p>{{ job.description }}</p>
+      </article>
+    </div>
+    <ExperienceTrail :style="camera" :mobile="mobile" :active="current" @select="select" />
+    <ol v-if="!pinned" class="sr-only">
+      <li v-for="e in experience" :key="e.company">
+        {{ e.period }} · {{ e.company }} · {{ e.role }}. {{ e.description }}
+      </li>
+    </ol>
+  </section>
 </template>
-
 <style scoped>
-.expedition {
-  height: 100%;
+h2,
+.job,
+.hint {
+  position: absolute;
+}
+h2 {
+  top: 12%;
+  left: 3.5%;
+  font-size: min(7.64vw, 13svh);
+}
+.hint {
+  top: 26%;
+  left: var(--spacing-gutter);
   display: grid;
-  grid-template-columns: 37% 63%;
-  align-content: center;
-  row-gap: clamp(16px, 4svh, 52px);
+  justify-items: start;
+  gap: 6px;
 }
-.motto {
-  font-size: clamp(40px, 5.25vw, 80px);
-  line-height: 1;
-  margin: 8px 0 14px;
+.hint > * {
+  padding-block: 10px;
+  text-transform: uppercase;
 }
-.lead {
-  font-size: clamp(15px, 1.25vw, 18px);
+.job {
+  top: 12.45%;
+  left: 54.17%;
+  width: 41%;
+  font-size: clamp(17px, min(1.53vw, 2.5svh), 26px);
+  letter-spacing: -0.02em;
+  line-height: 1.24;
 }
-.terrain {
-  width: 100%;
-  grid-area: 1/2/4/3;
-  align-self: center;
-}
-ol {
+article {
   display: grid;
-  min-height: 255px;
-}
-li {
-  grid-area: 1/1;
-  visibility: hidden;
-}
-li[aria-current] {
-  visibility: visible;
-  animation: appear 0.38s var(--ease-out);
+  gap: 11px;
+  animation: settle 0.42s var(--ease-out);
 }
 h3 {
-  font-size: clamp(36px, 3.8vw, 60px);
-  line-height: 1;
-  margin: 24px 0 10px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  font-size: min(4vw, 6.4svh);
 }
-.description {
-  margin-top: 14px;
-  max-width: 38ch;
-  line-height: 1.55;
+h3.long {
+  font-size: min(3.2vw, 5.6svh);
 }
-.controls button {
-  width: 44px;
-  height: 44px;
-  border: 1px solid;
-  border-radius: 50%;
-  font-size: 22px;
+article p:last-child {
+  font-size: 0.91em;
+  line-height: 1.4;
+  font-weight: 400;
+  color: #d8d9d4;
 }
-.controls button:hover:enabled {
-  background: var(--color-icy-aqua);
-  color: var(--color-ink);
-}
-.controls button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@media (width<900px) {
+  h2 {
+    top: 10.55%;
+    left: 5%;
+    font-size: min(16.66vw, 8svh);
+  }
+  .job {
+    top: 23.34%;
+    left: var(--spacing-gutter);
+    width: calc(100% - 2 * var(--spacing-gutter));
+    font-size: 17px;
+  }
+  .job .micro,
+  .hint {
+    font-size: clamp(9px, 2.45vw, 11px);
+  }
+  h3 {
+    font-size: 40px;
+  }
+  h3.long {
+    font-size: clamp(25px, 7.8vw, 33px);
+  }
+  .hint {
+    top: 50%;
+    right: var(--spacing-gutter);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
   }
 }
-@media (width<900px) and (orientation: portrait) {
-  .expedition {
-    grid-template-columns: 100%;
-    padding-top: 54px;
-    row-gap: clamp(8px, 2svh, 24px);
+@media (width<900px) and (height<790px) {
+  .job {
+    top: 22%;
+    font-size: 15px;
   }
-  .terrain {
-    grid-area: auto;
-    max-width: min(48svh, calc((100svh - 515px) * 1.33));
-    justify-self: center;
-  }
-  ol {
-    min-height: 216px;
-  }
-  img {
-    width: 46px;
+  article {
+    gap: 7px;
   }
   h3 {
     font-size: 32px;
-    margin: 12px 0 6px;
   }
-  .description {
-    margin-top: 8px;
-    font-size: 14px;
-    max-width: 50ch;
+  article p:last-child {
+    font-size: 15px;
   }
-}
-@media (height<720px) {
-  .expedition {
-    row-gap: 8px;
-  }
-  .terrain {
-    max-width: 44svh;
-  }
-  ol {
-    min-height: 0;
-  }
-}
-@media (orientation: landscape) and (height<720px) {
-  .expedition {
-    grid-template-columns: 46% 54%;
-    font-size: 13px;
-  }
-  .terrain {
-    max-width: 110svh;
-    justify-self: center;
-  }
-  .motto,
-  h3 {
-    font-size: 26px;
-  }
-  h3,
-  .description {
-    margin: 6px 0;
-  }
-  img {
-    width: 40px;
-  }
-}
-@media (height<760px) {
-  .motto {
-    margin: 3px 0;
-    font-size: 30px;
-  }
-  .lead {
-    font-size: 13px;
-    line-height: 1.35;
-  }
-}
-@media (height<720px) and (orientation: portrait) {
-  .terrain {
-    max-width: clamp(225px, calc((100svh - 396px) * 1.33), 44svh);
-  }
-  h3 {
-    font-size: 26px;
-    margin: 6px 0;
-  }
-  .description {
-    line-height: 1.35;
-    margin-top: 4px;
-  }
-}
-@media (height<420px) and (orientation: landscape) {
-  .lead {
-    font-size: 12px;
-  }
-  .motto {
-    font-size: 24px;
-  }
-  .intro h2 {
-    font-size: 10px;
-  }
-  .description {
-    line-height: 1.3;
-  }
-}
-.expedition > :not(.terrain) {
-  opacity: var(--copy, 1);
-  translate: 0 var(--drift, 0px);
 }
 </style>

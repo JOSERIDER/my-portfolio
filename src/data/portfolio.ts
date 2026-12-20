@@ -1,10 +1,3 @@
-import educationImage from '@/assets/experience/education.svg'
-import nextportImage from '@/assets/experience/nextport.png'
-import frogedImage from '@/assets/experience/froged.png'
-import diviloImage from '@/assets/experience/divilo.png'
-import kairosImage from '@/assets/experience/kairos.png'
-import kaikooImage from '@/assets/experience/kaikoo.png'
-
 export const email = import.meta.env.VITE_CONTACT_EMAIL || ''
 export const contactFormEndpoint = import.meta.env.VITE_CONTACT_FORM_ENDPOINT || ''
 
@@ -38,9 +31,9 @@ export const legalLinks = [
 export const sections = [
   { id: 'inicio', label: 'Home' },
   { id: 'enfoque', label: 'Approach' },
-  { id: 'sobre-mi', label: 'About me' },
+  { id: 'sobre-mi', label: 'About' },
   { id: 'proceso', label: 'Experience' },
-  { id: 'habilidades', label: 'Technical Skills' },
+  { id: 'habilidades', label: 'Skills' },
   { id: 'contacto', label: 'Contact' },
 ] as const
 
@@ -54,14 +47,12 @@ export const skills = [
 export const experience: {
   education?: boolean
   commitLabel: string
-  image: string
   company: string
   role: string
   period: string
   description: string
 }[] = [
   {
-    image: nextportImage,
     company: 'NextPort.AI',
     commitLabel: 'HEAD → main',
     role: 'Angular Frontend Engineer',
@@ -69,7 +60,6 @@ export const experience: {
     description: 'I build web interfaces with Angular while working from Algeciras.',
   },
   {
-    image: frogedImage,
     company: 'FROGED',
     commitLabel: 'branch / froged',
     role: 'Frontend Engineer',
@@ -78,7 +68,6 @@ export const experience: {
       'I worked with designers to build a reusable UI library and turned the Angular app into a PWA.',
   },
   {
-    image: diviloImage,
     company: 'Divilo',
     commitLabel: 'branch / divilo',
     role: 'Frontend Engineer',
@@ -87,7 +76,6 @@ export const experience: {
       'I built the web dashboard from scratch with Vue.js and TypeScript and deployed it on AWS.',
   },
   {
-    image: kairosImage,
     company: 'Kairós Digital Solutions',
     commitLabel: 'branch / kairós',
     role: 'Frontend Web Developer',
@@ -95,7 +83,6 @@ export const experience: {
     description: 'I led frontend development at Wegow, building web apps with Vue.js and Nuxt.',
   },
   {
-    image: kaikooImage,
     company: 'Kaikoo',
     commitLabel: 'initial commit',
     role: 'Frontend Developer',
@@ -105,7 +92,6 @@ export const experience: {
   },
   {
     education: true,
-    image: educationImage,
     company: 'IES Saladillo',
     commitLabel: 'git init',
     role: 'Multiplatform Application Development (DAM)',

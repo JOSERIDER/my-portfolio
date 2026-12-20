@@ -54,12 +54,35 @@ async function visit(t, path, options = {}) {
   return page
 }
 
-for (const width of [390, 1280]) {
-  test(`hero shows the profile and links at ${width}px`, async (t) => {
-    const page = await visit(t, '/', { viewport: { width, height: 844 } })
-    const hero = page.locator('#inicio')
-    await hero.getByText('Frontend Engineer', { exact: true }).waitFor()
-    await hero.getByText('5+ years of experience · Spain').waitFor()
+const scroll = async (page, position) => {
+  await page.evaluate(
+    (p) => window.scrollTo({ top: p * window.innerHeight, behavior: 'instant' }),
+    position,
+  )
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve(true))),
+      ),
+  )
+}
+for (const width of [390, 1440]) {
+  const viewport = { width, height: width === 390 ? 844 : 900 }
+  test(`profile, portrait and download at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport })
+    await page.getByRole('heading', { name: 'José Alvarez' }).waitFor()
+    await page.getByRole('button', { name: 'Next field note' }).click()
+    await page
+      .locator('.field')
+      .getByText(/5\+ years/)
+      .waitFor()
+    await page.locator('header a[href="#sobre-mi"]').click()
+    const hero = page.locator('.about')
+    const portrait = hero.locator('button')
+    await portrait.click()
+    assert.equal(await portrait.getAttribute('aria-pressed'), 'true')
+    await portrait.click()
+    assert.equal(await portrait.getAttribute('aria-pressed'), 'false')
     const linkedin = hero.getByRole('link', { name: /linkedin/i })
     assert.equal(await linkedin.getAttribute('href'), 'https://linkedin.example.test/profile')
     await linkedin.click({ trial: true })
@@ -72,12 +95,11 @@ for (const width of [390, 1280]) {
   })
 
   test(`quick overview preserves the section and restores menu focus at ${width}px`, async (t) => {
-    const page = await visit(t, '/#contacto', { viewport: { width, height: 640 } })
-    const menu = page.getByRole('button', { name: 'Menu' })
+    const page = await visit(t, '/', { viewport: { width, height: 640 } })
+    const menu = page.getByRole('button', { name: 'Quick overview' })
     const panel = page.getByRole('dialog', { name: 'Quick overview' })
-    await menu.click()
     const position = await page.evaluate(() => window.scrollY)
-    assert.equal(await page.locator('#links a[download]').getAttribute('href'), '/cv.pdf')
+    assert.equal(await page.locator('.about a[download]').getAttribute('href'), '/cv.pdf')
     await page.getByRole('button', { name: /quick overview/i }).click()
     await panel.locator('button:focus').waitFor()
     assert.equal(await panel.locator('ol li').count(), 5)
@@ -92,228 +114,133 @@ for (const width of [390, 1280]) {
     await panel.waitFor({ state: 'hidden' })
     assert.ok(await menu.evaluate((el) => el === document.activeElement))
     assert.equal(await page.evaluate(() => window.scrollY), position)
-    await menu.click()
     await page.getByRole('button', { name: /quick overview/i }).click()
     await panel.getByRole('button', { name: 'Close overview' }).click()
     await panel.waitFor({ state: 'hidden' })
   })
 
-  test(`technical skills are readable from the menu at ${width}px`, async (t) => {
-    const page = await visit(t, '/', { viewport: { width, height: 844 } })
-    const menu = page.getByRole('button', { name: 'Menu' })
-    await menu.click()
-    await page.getByRole('link', { name: /Technical Skills/ }).click()
+  test(`reduced motion exposes all sections without pinning at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport })
+    assert.equal(await page.locator('.panel:not([inert])').count(), 6)
+    assert.equal(await page.locator('.pinned').count(), 0)
+    await page.locator('header a[href="#habilidades"]').click()
     await page.waitForURL('**/#habilidades')
-    const skills = page.getByRole('region', { name: 'Technical Skills' })
-    assert.deepEqual(await skills.locator('dt span:last-child').allTextContents(), [
+    const skills = page.locator('.toolkit')
+    assert.deepEqual(await skills.locator('strong').allTextContents(), [
       'Tools & Cloud',
       'Testing',
       'Frameworks',
       'Languages',
     ])
-    await skills.getByText(/TypeScript/).waitFor()
-    assert.ok(
-      await skills.locator('dd').evaluateAll((items) =>
-        items.every((item) => {
-          const rect = item.getBoundingClientRect()
-          return (
-            rect.left >= 0 &&
-            rect.right <= window.innerWidth &&
-            item.scrollWidth <= item.clientWidth
-          )
-        }),
-      ),
-    )
-    await menu.click()
-    await page.locator('#links a[href="#habilidades"][aria-current="location"]').waitFor()
-  })
-
-  test(`the trail and mountain stay aligned in both directions at ${width}px`, async (t) => {
-    const page = await visit(t, '/#habilidades', {
-      viewport: { width, height: 844 },
-      reducedMotion: 'no-preference',
-    })
-    const skills = page.locator('#habilidades')
-    const trail = page.getByRole('group', { name: 'Career trail' })
-    const moveTo = (progress) =>
-      skills.evaluate((section, fraction) => {
-        window.scrollBy({
-          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
-          behavior: 'instant',
-        })
-      }, progress)
-
-    for (const destination of [0, 1]) {
-      await moveTo(0.45)
-      await trail.waitFor()
-      await page.waitForFunction(() => {
-        const map = document.querySelector('#proceso .map').getBoundingClientRect()
-        const relief = document.querySelector('#habilidades .survey')
-        const bounds = relief.getBoundingClientRect()
-        return (
-          window.getComputedStyle(relief).clipPath.startsWith('circle(') &&
-          Math.abs(map.left - bounds.left) < 1 &&
-          Math.abs(map.top - bounds.top) < 1 &&
-          Math.abs(map.width - bounds.width) < 1
-        )
-      })
-      await moveTo(destination)
-      if (destination === 0) {
-        await trail
-          .getByRole('button', { name: /IES Saladillo/, pressed: true })
-          .click({ trial: true })
-      } else {
-        await trail.waitFor({ state: 'hidden' })
-        await skills.getByText(/TypeScript/).waitFor()
-      }
+    for (const row of await skills.locator('button').all()) {
+      await row.click()
+      assert.equal(await row.getAttribute('aria-pressed'), 'true')
+      await row.click()
+      assert.equal(await row.getAttribute('aria-pressed'), 'false')
     }
-  })
-
-  test(`experience shortcut reaches contact at ${width}px`, async (t) => {
-    const page = await visit(t, '/#proceso', { viewport: { width, height: 844 } })
-    await page.locator('main + footer#contacto form').waitFor()
-    assert.equal(await page.locator('video, form select').count(), 0)
-    const cards = page.locator('#proceso li')
-    const count = await cards.count()
-    assert.deepEqual(await cards.locator('h3').allTextContents(), [
-      'NextPort.AI',
-      'FROGED',
-      'Divilo',
-      'Kairós Digital Solutions',
-      'Kaikoo',
-      'IES Saladillo',
-    ])
-    const trail = page.getByRole('group', { name: 'Career trail' })
-    assert.equal(await trail.getByRole('button').count(), count)
-    await trail.getByRole('button', { name: /IES Saladillo/ }).click()
-    await cards.last().and(page.locator('[aria-current="step"]')).waitFor()
-    assert.match(await cards.last().innerText(), /2018 – 2021/)
-    for (let i = 0; i < count; i++) {
-      await page.locator('#proceso').evaluate(
-        (scene, fraction) => {
-          window.scrollBy({
-            top:
-              scene.getBoundingClientRect().top +
-              (scene.offsetHeight - window.innerHeight) * fraction,
-            behavior: 'instant',
-          })
-        },
-        i / Math.max(1, count - 1),
-      )
-      await cards.nth(i).and(page.locator('[aria-current="step"]')).waitFor()
-      await cards
-        .nth(i)
-        .locator('img')
-        .evaluate((img) => img.decode())
-    }
-    const newer = page.getByRole('button', { name: 'Newer milestone' })
-    const older = page.getByRole('button', { name: 'Older milestone' })
-    assert.ok(await older.isDisabled())
-    await newer.click()
-    await cards
-      .nth(count - 2)
-      .and(page.locator('[aria-current="step"]'))
-      .waitFor()
-    await older.click()
-    await cards.last().and(page.locator('[aria-current="step"]')).waitFor()
-    const next = trail.getByRole('link', { name: /next commit/ })
-    await trail.getByRole('button').first().press('Shift+Tab')
-    await next.getByText('The next chapter is unwritten.').waitFor()
-    await next.press('Enter')
+    await page.getByRole('button', { name: /IES Saladillo/ }).click()
+    assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
+    await page.locator('.career a[href="#contacto"]').click()
     await page.waitForURL('**/#contacto')
+    await page.locator('.bar a[href="#inicio"]').click()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+  })
+  test(`Approach holds, fills the viewport and reverses at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('.home a[href="#enfoque"]').click()
     await page.waitForFunction(
-      () =>
-        document.querySelector('#contacto form').getBoundingClientRect().top < window.innerHeight,
+      () => Math.abs(document.getElementById('enfoque').getBoundingClientRect().top) < 1,
     )
-    assert.deepEqual(
-      await page
-        .locator('#links a[href^="#"]')
-        .evaluateAll((links) => links.map((link) => link.hash)),
-      ['#inicio', '#enfoque', '#sobre-mi', '#proceso', '#habilidades', '#contacto'],
+    const phrase = page.locator('.approach:not([inert]) h2')
+    const bounds = await phrase.boundingBox()
+    assert.equal(
+      (await phrase.textContent()).replace(/\s+/g, ' '),
+      'I BUILD FAST, ACCESSIBLE INTERFACES THAT FEEL NATURAL ON ANY SCREEN.',
     )
+    assert.equal((await phrase.innerText()).split('\n').length, width === 390 ? 5 : 2)
+    assert.ok(bounds.width < width)
+    await scroll(page, 2)
+    assert.deepEqual(await phrase.boundingBox(), bounds)
+    await scroll(page, 3.48)
+    const expanded = await phrase.boundingBox()
+    assert.ok(expanded.width >= width && expanded.height >= viewport.height)
+    assert.ok(Math.abs(expanded.x + expanded.width / 2 - width / 2) < 1)
+    assert.ok(Math.abs(expanded.y + expanded.height / 2 - viewport.height / 2) < 1)
+    await scroll(page, 3.8)
+    const opacity = await page
+      .locator('.about')
+      .evaluate((el) => Number(window.getComputedStyle(el).opacity))
+    assert.ok(opacity > 0 && opacity < 1)
+    const portrait = page.locator('.portrait')
+    const entering = await portrait.boundingBox()
+    await scroll(page, 4.35)
+    const final = await portrait.boundingBox()
+    assert.equal(entering.width, final.width)
+    assert.ok(Math.abs(entering.height - final.height) < 0.01)
+    assert.ok(entering.y > final.y)
+    assert.ok(await page.locator('.about:not([inert])').isVisible())
+    await scroll(page, 1.5)
+    assert.deepEqual(await phrase.boundingBox(), bounds)
+    await scroll(page, 0)
+    assert.ok(await page.locator('.home:not([inert])').isVisible())
+  })
+  test(`scroll handoffs work in both directions at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    await page.locator('.pinned').waitFor()
+    await scroll(page, 4.35)
+    assert.ok(await page.locator('.about:not([inert])').isVisible())
+    const companies = [
+      'IES Saladillo',
+      'Kaikoo',
+      'Kairós Digital Solutions',
+      'Divilo',
+      'FROGED',
+      'NextPort.AI',
+    ]
+    for (const [i, name] of companies.entries()) {
+      await scroll(page, 6.2 + i * 0.56)
+      assert.equal(await page.locator('.job h3').textContent(), name)
+      assert.match(
+        await page.locator('[aria-current=step]').getAttribute('aria-label'),
+        new RegExp(name),
+      )
+    }
+    const mountain = page.locator('.stage > svg')
+    const path = mountain.locator('defs path').nth(2)
+    const before = await path.getAttribute('transform')
+    await scroll(page, 10)
+    const middle = await path.getAttribute('transform')
+    assert.notEqual(before, middle)
+    await scroll(page, 11)
+    assert.notEqual(await path.getAttribute('transform'), middle)
+    await page.locator('.index button').first().click()
+    assert.equal(await page.locator('.index button').first().getAttribute('aria-pressed'), 'true')
+    await scroll(page, 13)
+    await page.locator('textarea').fill('Keep this draft')
+    await scroll(page, 10)
+    assert.equal(await path.getAttribute('transform'), middle)
+    await scroll(page, 9)
+    assert.equal(await path.getAttribute('transform'), before)
+    await scroll(page, 13)
+    assert.equal(await page.locator('textarea').inputValue(), 'Keep this draft')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('.pinned').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('textarea').inputValue(), 'Keep this draft')
+  })
+  test(`anchor navigation and career selection at ${width}px`, async (t) => {
+    const page = await visit(t, '/#proceso', { viewport, reducedMotion: 'no-preference' })
+    await page.locator('.career:not([inert])').waitFor()
+    await page.getByRole('button', { name: /Divilo/ }).click()
+    await page.locator('.job h3').getByText('Divilo').waitFor()
+    await page.getByRole('button', { name: /Latest/ }).click()
+    await page.locator('.job h3').getByText('NextPort.AI').waitFor()
+    await page.locator('.career a[href="#contacto"]').click()
+    await page.locator('footer:not([inert])').waitFor()
+    await page.locator('.bar a[href="#inicio"]').click()
+    await page.waitForFunction(() => window.scrollY === 0)
   })
 }
-
-test('the 3D scan hands off to interactive strata and respects motion changes', async (t) => {
-  const page = await visit(t, '/#habilidades', {
-    reducedMotion: 'no-preference',
-    viewport: { width: 1280, height: 844 },
-  })
-  const canvas = page.locator('.strata')
-  const supported = await page.evaluate(
-    () => !!document.createElement('canvas').getContext('webgl2'),
-  )
-  if (!supported) return t.skip('WebGL 2 unavailable')
-  await canvas.waitFor()
-  await page.waitForFunction(() => document.querySelector('.strata').width > 600)
-  await page.waitForFunction(
-    () => Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1,
-  )
-  const skills = page.locator('#habilidades')
-  for (const progress of [0.54, 0.73, 0.54, 1]) {
-    await skills.evaluate(
-      (section, fraction) =>
-        window.scrollBy({
-          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
-          behavior: 'instant',
-        }),
-      progress,
-    )
-    await page.waitForFunction(
-      (p) =>
-        Math.abs(
-          parseFloat(document.querySelector('main').style.getPropertyValue('--journey')) - p,
-        ) < 0.002,
-      progress,
-    )
-    const box = await canvas.boundingBox()
-    assert.ok(box && box.x >= -1 && box.x + box.width <= 1281)
-    if (progress === 0.54) assert.ok(Math.abs(box.x + box.width / 2 - 640) < 1)
-  }
-  await skills.getByText('Testing', { exact: true }).hover()
-  await page.locator('.layer.highlight').getByText('02').waitFor({ state: 'attached' })
-  const box = await canvas.boundingBox()
-  await page.mouse.move(box.x + box.width * 0.56, box.y + box.height * 0.2)
-  await page.locator('.skill.highlight').getByText('Tools & Cloud').waitFor()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await canvas.waitFor({ state: 'hidden' })
-  await page.locator('.layer img').first().waitFor()
-})
-
-test('skills retain all four illustrated layers without WebGL', async (t) => {
-  const page = await visit(t, '/#habilidades')
-  await page.evaluate(() => {
-    const canvas = document.querySelector('.strata')
-    canvas.getContext('2d')
-  })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.waitForLoadState('networkidle')
-  assert.equal(await page.locator('.layer img:visible').count(), 4)
-  assert.equal(await page.locator('.strata:visible').count(), 0)
-})
-
-test('home defers distant images and the menu tracks the selected section', async (t) => {
-  const page = await visit(t, '/')
-  const images = await page.evaluate(() =>
-    window.performance
-      .getEntriesByType('resource')
-      .filter((entry) => entry.initiatorType === 'img')
-      .map((entry) => entry.name),
-  )
-  assert.ok(images.some((url) => url.includes('portada-montanas')))
-  assert.ok(images.every((url) => !url.includes('/proceso/') && !url.includes('/portadas/')))
-  await page.getByRole('button', { name: 'Menu' }).click()
-  await page.locator('#links a[href="#contacto"]').click()
-  await page.getByRole('button', { name: 'Menu' }).click()
-  assert.match(await page.locator('#links a[href="#contacto"]').textContent(), /●/)
-  assert.equal(
-    await page.locator('#links [aria-current="location"]').getAttribute('href'),
-    '#contacto',
-  )
-  await page.keyboard.press('Escape')
-  await page.locator('button[aria-expanded="false"]:focus').waitFor()
-})
-
 test('contact validates fields and submits to the configured endpoint', async (t) => {
   const page = await visit(t, '/#contacto', { viewport: { width: 390, height: 844 } })
   const contact = page.getByRole('region', { name: 'Contact' })
@@ -349,205 +276,106 @@ test('contact validates fields and submits to the configured endpoint', async (t
   assert.equal(await page.locator('footer form').count(), 1)
 })
 
-test('the mountain transitions directly to the footer and preserves an unsent message', async (t) => {
-  const page = await visit(t, '/#habilidades', {
+test('mobile taps cycle field notes and animate stars', async (t) => {
+  const page = await visit(t, '/', {
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
     reducedMotion: 'no-preference',
-    viewport: { width: 1280, height: 844 },
   })
-  const contact = page.locator('#contacto')
+  await page.locator('.home .stars span').first().tap()
+  await page.locator('.home .pulse').waitFor()
+  await page.locator('h1').tap()
+  await page.locator('h1.lit').waitFor()
+  await page.locator('.zones div').first().tap()
+  await page
+    .locator('.field')
+    .getByText(/TypeScript/)
+    .waitFor()
+})
+
+test('desktop hover reveals notes, highlights a layer and resets on leave', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  await page.locator('h1 button').hover()
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1,
+    () => window.getComputedStyle(document.querySelector('h1')).color === 'rgba(0, 0, 0, 0)',
   )
-  const move = async (progress) => {
-    await contact.evaluate(
-      (section, fraction) =>
-        window.scrollBy({
-          top: section.getBoundingClientRect().top - window.innerHeight * (1 - fraction),
-          behavior: 'instant',
-        }),
-      progress,
-    )
-    await page.waitForFunction(
-      (p) =>
-        Math.abs(
-          parseFloat(document.querySelector('#contacto').style.getPropertyValue('--arrival')) - p,
-        ) < 0.003,
-      progress,
-    )
-  }
-  await move(0.56)
-  assert.ok(
-    await contact
-      .locator('.clouds')
-      .evaluate((el) => parseFloat(window.getComputedStyle(el).opacity) > 0.9),
-  )
-  await move(1)
-  await contact.getByLabel('Name').fill('Test')
-  await contact.getByLabel('Email').fill('invalid')
-  await contact.getByLabel('Email').fill('visitor@example.test')
-  await contact.getByLabel('Message').fill('Keep this message')
-  await page.route('https://forms.example.test/', (r) => r.fulfill({ status: 503 }))
-  await contact.getByRole('button', { name: 'Send message' }).click()
-  await contact.getByText(/couldn’t confirm delivery/).waitFor()
-  await contact.getByLabel('Message').focus()
-  await page.waitForTimeout(400)
-  await page.mouse.wheel(0, 150)
-  await page.waitForTimeout(100)
-  assert.equal(await page.locator('footer.returning').count(), 0)
-  await move(0.56)
-  await move(1)
-  assert.equal(await contact.getByLabel('Message').inputValue(), 'Keep this message')
+  await page.locator('.zones div').nth(1).hover()
+  await page
+    .locator('.field')
+    .getByText(/TypeScript/)
+    .waitFor()
+  await page.locator('.home .moving').waitFor()
+  await page.mouse.move(0, 0)
+  await page.locator('.home .moving').waitFor({ state: 'detached' })
+  await scroll(page, 11)
+  await page.locator('.index button').nth(1).hover()
+  await page.locator('.index strong.signature').waitFor()
+  assert.equal(await page.locator('.stage > svg defs path[style*="translate"]').count(), 6)
+  await page.mouse.move(0, 0)
+  await page.locator('.index strong.signature').waitFor({ state: 'detached' })
 })
 
-async function scrollIntro(page, progress) {
-  await page.locator('#inicio').evaluate(async (scene, fraction) => {
-    window.scrollTo({
-      top: (scene.offsetHeight - scene.firstElementChild.clientHeight) * fraction,
-      behavior: 'instant',
-    })
-    await new Promise((resolve) =>
-      window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
-    )
-  }, progress)
-}
-
-for (const width of [390, 1280]) {
-  test(`Approach fills before zooming over About me at ${width}px`, async (t) => {
-    const page = await visit(t, '/#enfoque', { viewport: { width, height: 844 } })
-    const phrase = page.locator('.approach-phrase')
-    const about = page.locator('#inicio .about')
-    await page.waitForFunction(() => window.scrollY > window.innerHeight)
-    await phrase.waitFor()
-    await about.waitFor({ state: 'hidden' })
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-
-    await scrollIntro(page, 0.44)
-    assert.equal(
-      await phrase.evaluate((el) => el.style.getPropertyValue('--palette-progress')),
-      '104%',
-    )
-    assert.ok((await phrase.boundingBox()).width <= width)
-    await about.waitFor({ state: 'hidden' })
-
-    await scrollIntro(page, 0.55)
-    const expanded = await phrase.boundingBox()
-    assert.ok(expanded.width > width && expanded.height > 844)
-    await about.waitFor()
-    assert.equal(await about.evaluate((el) => el.inert), true)
-
-    await scrollIntro(page, 0.6)
-    await phrase.waitFor({ state: 'hidden' })
-    assert.equal(await about.evaluate((el) => el.inert), false)
-    await scrollIntro(page, 0.44)
-    await phrase.waitFor()
-    await about.waitFor({ state: 'hidden' })
+test('short phones keep a readable profile and an unobstructed contact form', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 375, height: 667 },
+    reducedMotion: 'no-preference',
   })
-
-  test(`Portrait becomes the interactive trail in both directions at ${width}px`, async (t) => {
-    const page = await visit(t, '/#sobre-mi', { viewport: { width, height: 844 } })
-    const stage = page.locator('#proceso .expedition')
-    const portrait = page.locator('#inicio .portrait')
-    await portrait.waitFor()
-    const drawing = () =>
-      page.locator('#inicio canvas').evaluate((canvas) => {
-        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
-        return pixels.some((channel, i) => i % 4 === 3 && channel > 80)
-      })
-    assert.equal(await drawing(), false)
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    for (const fraction of [0.83, 0.89, 0.97, 1, 0.97, 0.89, 0.83, 0.62]) {
-      await scrollIntro(page, fraction)
-      assert.equal(await drawing(), fraction === 0.83 || fraction === 0.89)
-      assert.equal(await stage.evaluate((el) => el.inert), fraction < 1)
-      if (fraction >= 0.89) assert.ok(Math.abs((await stage.boundingBox()).y) < 1)
-      if (fraction === 1)
-        await stage.getByRole('button', { name: 'Older milestone' }).click({ trial: true })
-    }
-    await portrait.waitFor()
-    assert.equal(await page.locator('#inicio .about').evaluate((el) => el.inert), false)
-  })
-
-  test(`About me shows the portrait and English profile at ${width}px`, async (t) => {
-    const page = await visit(t, '/#sobre-mi', {
-      viewport: { width, height: 844 },
-      hasTouch: width === 390,
-    })
-    assert.equal(await page.locator('html').getAttribute('lang'), 'en')
-    const portrait = page.getByAltText('Portrait of Jose Alvarez')
-    await portrait.waitFor()
-    assert.equal(await portrait.evaluate((img) => img.naturalWidth), 724)
-    const bio = await page.getByText('over five years of experience').boundingBox()
-    assert.ok(bio && bio.y >= 0 && bio.y + bio.height <= 844 && bio.x + bio.width <= width)
-    const photo = page.getByRole('button', { name: 'Show off-the-clock photo' })
-    if (width === 390) await photo.tap()
-    else await photo.hover()
-    assert.equal(await photo.getAttribute('aria-pressed'), 'true')
-    assert.ok(await photo.getByAltText(/sunset/).evaluate((img) => img.naturalWidth > 0))
-    await photo.press('Space')
-    assert.equal(await photo.getAttribute('aria-pressed'), 'false')
-    assert.deepEqual(await page.locator('#inicio dd').allTextContents(), ['5+', '5'])
-    const about = page.locator('#inicio .bio')
-    await about.getByRole('link', { name: /linkedin/i }).click({ trial: true })
-    await about.getByRole('link', { name: /download cv/i }).click({ trial: true })
-  })
-}
-
-test('the summit waits for a new scroll gesture before returning to the hero', async (t) => {
-  const page = await visit(t, '/#contacto', { reducedMotion: 'no-preference' })
-  await page.evaluate(() =>
-    window.scrollTo({
-      top: document.body.scrollHeight - window.innerHeight - 80,
-      behavior: 'instant',
-    }),
+  await scroll(page, 4.35)
+  assert.equal(
+    await page
+      .locator('.about')
+      .evaluate(
+        (el) =>
+          window.getComputedStyle(el).clipPath === 'none' ||
+          el.contains(document.elementFromPoint(240, 150)),
+      ),
+    true,
   )
-  await page.mouse.wheel(0, 180)
+  await scroll(page, 13)
+  await page.getByLabel('Message', { exact: true }).fill('Hello')
+  await page.getByRole('button', { name: 'Send message' }).click({ trial: true })
+  assert.ok(await page.locator('footer').evaluate((el) => el.scrollHeight <= el.clientHeight + 1))
+})
+
+test('Home and footer show a shooting star every 5 seconds', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  await page.clock.install()
+  await page.reload()
+  await page.locator('main').waitFor()
+  const stars = page.locator('.shooting-star')
+  await page.clock.fastForward(4000)
+  assert.equal(await stars.count(), 0)
+  await page.clock.fastForward(1000)
+  await page.locator('.home .shooting-star').waitFor()
+  assert.equal(await stars.count(), 2)
+  await stars.first().waitFor({ state: 'detached' })
+  await scroll(page, 13)
+  await page.clock.fastForward(5000)
+  await page.locator('footer .shooting-star').waitFor()
+  assert.equal(await stars.count(), 2)
+})
+
+test('Home stars move away from the mouse and return to rest', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  const star = page.locator('.home .stars i').first()
+  const origin = await star.boundingBox()
+  await page.mouse.move(origin.x - 20, origin.y)
   await page.waitForFunction(
-    () => window.scrollY + window.innerHeight >= document.body.scrollHeight - 1,
+    (x) => document.querySelector('.home .stars i').getBoundingClientRect().x > x + 20,
+    origin.x,
   )
-  await page.waitForTimeout(400)
-  assert.equal(await page.locator('footer.returning').count(), 0)
-  await page.mouse.wheel(0, 120)
-  await page.locator('#inicio:focus').waitFor()
-  await page.locator('footer.returning').waitFor({ state: 'detached' })
-  assert.equal(await page.evaluate(() => window.scrollY), 0)
+  await page.mouse.move(origin.x + 20, origin.y)
+  await page.waitForFunction(
+    (x) => document.querySelector('.home .stars i').getBoundingClientRect().x < x - 20,
+    origin.x,
+  )
+  await page.mouse.move(0, 600)
+  await page.waitForFunction(
+    (x) => Math.abs(document.querySelector('.home .stars i').getBoundingClientRect().x - x) < 1,
+    origin.x,
+  )
 })
-
-test('reduced motion keeps the summit accessible until Back to top is selected', async (t) => {
-  const page = await visit(t, '/#contacto', { viewport: { width: 390, height: 844 } })
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-  await page.mouse.wheel(0, 150)
-  const contact = page.getByRole('link', { name: 'next commit?', exact: true })
-  assert.equal(await contact.getAttribute('href'), '#contacto')
-  await contact.focus()
-  await page.getByRole('link', { name: 'Back to top' }).click()
-  assert.equal(await page.evaluate(() => window.scrollY), 0)
-})
-
-for (const width of [390, 1366]) {
-  test(`sunrise starts the sunset trail at ${width}px`, async (t) => {
-    const page = await visit(t, '/', { viewport: { width, height: 844 } })
-    const dawn = page.locator('#inicio .sunrise')
-    const dusk = page.locator('footer .sunset')
-    assert.equal(await dawn.locator('h1').innerText(), 'Jose Alvarez')
-    assert.equal(await dawn.locator('.node').count(), 2)
-    assert.equal(await dusk.locator('.node').count(), 5)
-    assert.equal(await dusk.locator('.signature').count(), 0)
-    assert.ok(
-      await dusk.locator('.near').evaluate((el) => Number(window.getComputedStyle(el).opacity) < 1),
-    )
-    assert.equal(
-      await dawn.locator('.trail path').first().getAttribute('d'),
-      await dusk.locator('.trail path').first().getAttribute('d'),
-    )
-    assert.match(await dawn.locator('.stamp').textContent(), /\d\d:\d\d · sunrise/)
-    assert.match(await dusk.locator('.stamp').textContent(), /\d\d:\d\d · sunset/)
-    const point = dawn.locator('.node').last()
-    await point.hover()
-    assert.equal(
-      await point.locator('.tag').evaluate((el) => window.getComputedStyle(el).opacity),
-      '1',
-    )
-    assert.ok((await dawn.locator('.sun').boundingBox()).x < width / 2)
-    assert.ok((await dusk.locator('.sun').boundingBox()).x > width / 2)
-  })
-}

@@ -47,7 +47,7 @@ defineExpose({ show })
       <h2
         class="font-display text-[clamp(40px,11vw,54px)] font-medium tracking-[-.055em] leading-none"
       >
-        Jose Alvarez
+        José Alvarez
       </h2>
       <p class="mt-1 font-sans text-xl text-powder-blush">{{ profile.role }}</p>
       <p class="mt-3 flex items-center gap-2 text-xs text-icy-aqua">
