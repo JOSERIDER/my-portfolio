@@ -2,8 +2,9 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { contactFormEndpoint, contactSocials, email } from '@/data/portfolio'
 import UiActionPill from '@/components/ui/UiActionPill.vue'
+import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
 
-defineProps<{ mobile: boolean }>()
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const name = ref('')
 const address = ref('')
 const message = ref('')
@@ -14,20 +15,17 @@ const action = computed(() => {
   if (state.value === 'sending') return 'Working…'
   if (state.value === 'delivered') return 'Message delivered.'
   if (contactFormEndpoint) return 'Send message'
-  return email ? 'Open email draft' : 'Copy message'
+  return 'Copy message'
 })
 
 async function submit() {
   if (!form.value || state.value === 'sending' || state.value === 'delivered') return
-  const body = `Name: ${name.value}\nEmail: ${address.value}\n\n${message.value}`
-  if (!contactFormEndpoint && email) {
-    window.location.href = `mailto:${email}?subject=Portfolio%20inquiry&body=${encodeURIComponent(body)}`
-    return
-  }
   state.value = 'sending'
   try {
     if (!contactFormEndpoint) {
-      await navigator.clipboard.writeText(body)
+      await navigator.clipboard.writeText(
+        `Name: ${name.value}\nEmail: ${address.value}\n\n${message.value}`,
+      )
       state.value = 'copied'
       return
     }
@@ -57,122 +55,185 @@ async function submit() {
 <template>
   <section aria-label="Contact" class="contact relative">
     <div class="invitation">
-      <span v-if="!mobile" class="micro">Algeciras, Spain</span>
+      <span class="micro">Algeciras, Spain</span>
       <h2 class="signature">Let’s talk.</h2>
       <p>
         Have a project in mind or a trail to recommend?
-        <br v-if="!mobile" />
+        <br />
         I’d love to hear from you.
       </p>
     </div>
-    <form
-      ref="form"
-      class="grid grid-cols-1 desk:grid-cols-2 gap-x-6"
-      :aria-busy="state === 'sending'"
-      @submit.prevent="submit"
-      @input="state = 'idle'"
-    >
-      <label>
-        Name
-        <input
-          v-model="name"
-          name="name"
-          required
-          autocomplete="name"
-          :readonly="state === 'sending'"
-        />
-      </label>
-      <label>
-        Email
-        <input
-          v-model="address"
-          name="email"
-          type="email"
-          required
-          autocomplete="email"
-          :readonly="state === 'sending'"
-        />
-      </label>
-      <label class="col-span-full">
-        Message
-        <textarea
-          v-model="message"
-          name="message"
-          rows="2"
-          required
-          :readonly="state === 'sending'"
-        ></textarea>
-      </label>
-      <div class="col-span-full flex items-center flex-wrap gap-3">
-        <UiActionPill
-          type="submit"
-          class="send"
-          :disabled="state === 'sending' || state === 'delivered'"
-        >
-          {{ action }}
-        </UiActionPill>
-        <p class="status font-sans text-sm" role="status">
-          <template v-if="state === 'delivered'">
-            Thanks for reaching out. See you on the trail.
-          </template>
-          <template v-else-if="state === 'error'">
-            {{
-              contactFormEndpoint
-                ? 'I couldn’t confirm delivery.'
-                : 'Unable to copy. Select the text to copy it manually.'
-            }}
-            <a v-if="email" :href="'mailto:' + email" class="underline">Email me directly</a>
-          </template>
-          <template v-else-if="state === 'copied'">
-            Copied to clipboard. No message was sent.
-          </template>
-          <template v-else-if="!contactFormEndpoint">
-            {{ email ? 'Opens in your email app.' : 'Direct delivery isn’t available yet.' }}
-          </template>
-        </p>
-      </div>
-    </form>
-    <nav
-      v-if="contactSocials.length"
-      aria-label="Social profiles"
-      class="social flex flex-wrap gap-7"
-    >
-      <a
-        v-for="profile in contactSocials"
-        :key="profile.name"
-        :href="profile.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="caption inline-flex min-h-11 items-center gap-2 hover:text-icy-aqua"
+    <div class="options">
+      <a v-if="email" class="primary" :href="'mailto:' + email">Email me ↗</a>
+      <button
+        v-if="!email || contactFormEndpoint"
+        :class="email ? 'message' : 'primary'"
+        type="button"
+        @click="dialog?.showModal()"
       >
-        {{ profile.name }}
-        <span aria-hidden="true" class="text-powder-blush text-lg">↗</span>
-      </a>
-    </nav>
+        {{
+          email ? 'Contact form' : contactFormEndpoint ? 'Send a message ↗' : 'Write a message ↗'
+        }}
+      </button>
+      <nav aria-label="Profile links" class="flex flex-wrap gap-8"><UiProfileLinks /></nav>
+    </div>
+    <dialog ref="dialog" class="floating-form" aria-label="Contact form">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-2xl">Contact</h3>
+        <button
+          type="button"
+          autofocus
+          aria-label="Close form"
+          class="p-3"
+          @click="dialog?.close()"
+        >
+          ✕
+        </button>
+      </div>
+      <form
+        ref="form"
+        class="grid grid-cols-1 desk:grid-cols-2 gap-x-6"
+        :aria-busy="state === 'sending'"
+        @submit.prevent="submit"
+        @input="state = 'idle'"
+      >
+        <label>
+          Name
+          <input
+            v-model="name"
+            name="name"
+            required
+            autocomplete="name"
+            :readonly="state === 'sending'"
+          />
+        </label>
+        <label>
+          Email
+          <input
+            v-model="address"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            :readonly="state === 'sending'"
+          />
+        </label>
+        <label class="col-span-full">
+          Message
+          <textarea
+            v-model="message"
+            name="message"
+            rows="2"
+            required
+            :readonly="state === 'sending'"
+          ></textarea>
+        </label>
+        <div class="col-span-full flex items-center flex-wrap gap-3">
+          <UiActionPill
+            type="submit"
+            class="send"
+            :disabled="state === 'sending' || state === 'delivered'"
+          >
+            {{ action }}
+          </UiActionPill>
+          <p class="status font-sans text-sm" role="status">
+            <template v-if="state === 'delivered'">
+              Thanks for reaching out. See you on the trail.
+            </template>
+            <template v-else-if="state === 'error'">
+              {{
+                contactFormEndpoint
+                  ? 'I couldn’t confirm delivery.'
+                  : 'Unable to copy. Select the text to copy it manually.'
+              }}
+              <a v-if="email" :href="'mailto:' + email" class="underline">Email me directly</a>
+            </template>
+            <template v-else-if="state === 'copied'">
+              Copied to clipboard. No message was sent.
+            </template>
+            <template v-else-if="!contactFormEndpoint">
+              Copy your message to send it in another app.
+            </template>
+          </p>
+        </div>
+      </form>
+      <nav
+        v-if="contactSocials.length"
+        aria-label="Social profiles"
+        class="social flex flex-wrap gap-7"
+      >
+        <a
+          v-for="profile in contactSocials"
+          :key="profile.name"
+          :href="profile.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="caption inline-flex min-h-11 items-center gap-2 hover:text-icy-aqua"
+        >
+          {{ profile.name }}
+          <span aria-hidden="true" class="text-powder-blush text-lg">↗</span>
+        </a>
+      </nav>
+    </dialog>
   </section>
 </template>
 
 <style scoped>
 @reference "../../assets/main.css";
+
 .contact {
   display: grid;
-  grid-template-columns: 48% 44.4%;
-  justify-content: space-between;
-  margin: 16.8svh var(--spacing-gutter) 0;
+  grid-template-columns: 1fr 45.4%;
+  margin: 15.56svh var(--spacing-gutter) 0;
 }
 .invitation {
   display: grid;
-  gap: 22px;
+  gap: 24px;
   align-content: start;
 }
-h2 {
-  font-size: min(9.16vw, 15svh);
+.contact h2 {
+  font-size: clamp(72px, 7.5vw, 160px);
+  width: fit-content;
+  padding-right: 0.05em;
   letter-spacing: -0.08em;
 }
-.invitation p {
-  font-size: clamp(16px, min(1.53vw, 2.6svh), 24px);
-  line-height: 1.38;
+.invitation p,
+.options {
+  font-size: clamp(17px, 1.53vw, 30px);
   letter-spacing: -0.02em;
+  line-height: 1.38;
+}
+.options {
+  padding-top: 47px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 21px;
+}
+.primary {
+  font-size: clamp(40px, 3.89vw, 80px);
+  color: var(--sunset);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  font-weight: 500;
+  text-align: left;
+}
+.options button:hover {
+  text-decoration: underline;
+}
+.floating-form {
+  margin: auto;
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--color-surface);
+  color: var(--color-paper);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  width: min(92vw, 640px);
+  max-height: 90svh;
+  overscroll-behavior: contain;
+}
+.floating-form::backdrop {
+  background: #061d29b8;
 }
 form {
   row-gap: 22px;
@@ -194,7 +255,7 @@ textarea {
   resize: none;
 }
 .send {
-  background: var(--color-powder-blush);
+  background: var(--sunset);
   height: 46px;
   padding-inline: 22px 8px;
 }
@@ -212,53 +273,20 @@ textarea {
 @media (width<900px) {
   .contact {
     display: block;
-    margin-top: max(140px, 17svh);
+    margin-top: 12svh;
   }
-  h2 {
-    font-size: min(19.48vw, 10svh);
+  .contact h2 {
+    font-size: clamp(56px, 17vw, 90px);
   }
   .invitation {
-    gap: 10px;
+    gap: 16px;
   }
-  .invitation p {
-    font-size: 17px;
+  .options {
+    padding-top: 32px;
+    gap: 16px;
   }
-  form {
-    margin-top: 18px;
-    row-gap: 9px;
-  }
-  input,
-  textarea {
-    padding-block: 5px;
-  }
-  .status {
-    flex-basis: 100%;
-    font-size: 12px;
-  }
-  .social {
-    margin-top: 0;
-  }
-  .social a {
-    font-size: 11px;
-  }
-}
-@media (width<900px) and (height<790px) {
-  .contact {
-    margin-top: 16svh;
-  }
-  h2 {
-    font-size: 54px;
-  }
-  .invitation p {
-    font-size: 15px;
-  }
-  form {
-    margin-top: 10px;
-    row-gap: 5px;
-  }
-  input,
-  textarea {
-    padding-block: 2px;
+  .primary {
+    font-size: clamp(30px, 8vw, 42px);
   }
 }
 </style>

@@ -38,10 +38,10 @@ export const sections = [
 ] as const
 
 export const skills = [
-  { category: 'Tools & Cloud', technologies: ['Git', 'Vite', 'AWS'] },
-  { category: 'Testing', technologies: ['Cypress'] },
   { category: 'Frameworks', technologies: ['Angular', 'Vue.js', 'Nuxt'] },
   { category: 'Languages', technologies: ['TypeScript', 'JavaScript', 'HTML', 'CSS'] },
+  { category: 'Testing', technologies: ['Cypress'] },
+  { category: 'Tools & Cloud', technologies: ['Git', 'Vite', 'AWS'] },
 ]
 
 export const experience: {

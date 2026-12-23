@@ -33,7 +33,7 @@
   --color-accent: color-mix(in srgb, var(--color-icy-aqua) 42%, var(--color-black));
   --shadow-floating: 0 10px 28px --alpha(var(--color-ink) / 14%);
   --shadow-page: 0 35px 60px --alpha(var(--color-ink) / 24%);
-  --spacing-gutter: clamp(22px, 4vw, 56px);
+  --spacing-gutter: clamp(22px, 3.889vw, 112px);
   --breakpoint-desk: 900px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -68,15 +68,8 @@
 @utility floating {
   @apply bg-icy-aqua/95 text-ink shadow-floating backdrop-blur-xl;
 }
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(0.65em) rotate(3deg);
-    filter: blur(7px);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  html.ready {
     scroll-behavior: smooth;
   }
 }
@@ -89,81 +82,165 @@
   }
 }
 :root {
+  --sunset: #f39867;
+  --sky: #f8b367;
+  --sand: #f7e9d1;
+  --foam: #e0f1ea;
+  --ocean: #93ccbe;
+  --deep: #073d4b;
   --signature: linear-gradient(
     90deg,
-    var(--color-powder-blush),
-    var(--color-vanilla-cream),
-    var(--color-icy-aqua),
-    var(--color-light-blue),
-    #929aa2,
-    #979fa6
+    var(--sunset),
+    var(--sky),
+    var(--sand),
+    var(--foam),
+    var(--ocean)
   );
   --rule: #50514e;
-  --muted: #c4c5c0;
 }
 .panel {
   position: relative;
-  min-height: max(100svh, 740px);
+  isolation: isolate;
   overflow: clip;
-}
-.pinned .panel {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
+  --unit: 1svh;
+  --smooth: cubic-bezier(0.333333, 0, 0.666667, 1);
+  --slope: linear(0, 0.2, 0.5, 0.8, 1);
+  view-timeline-name: --scene;
+  view-timeline-inset: 15%;
 }
 .micro {
   font: 400 12px/1.3 var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
 }
 .signature {
   background: var(--signature);
   background-clip: text;
   color: transparent;
 }
-h2.signature {
-  line-height: 1.04;
+.panel h2,
+.panel .ahead {
   font-weight: 500;
-  letter-spacing: -0.07em;
-  width: fit-content;
-  padding-right: 0.05em;
-}
-.chapter {
-  position: absolute;
-  inset: 0 var(--spacing-gutter) auto;
-  height: clamp(58px, 6.45svh, 74px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--rule);
-  color: var(--muted);
-  z-index: 2;
-}
-.chapter a {
-  color: var(--color-paper);
-  padding-block: 14px;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  font-size: clamp(52px, 6.667vw, 176px);
 }
 .panel a:hover,
 .site button:hover {
-  color: var(--color-powder-blush);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
-.panel button:focus-visible {
-  outline-offset: -2px;
+.landscape {
+  overflow-anchor: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
 }
-.panel .signature:focus-visible {
-  outline-color: var(--color-paper);
+.layer {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
 }
 @media (width<900px) {
   :root {
     --spacing-gutter: clamp(22px, 5.64vw, 44px);
   }
-  .panel {
-    min-height: max(100svh, 844px);
-  }
   .micro {
     font-size: 11px;
   }
-  .chapter {
-    height: 67px;
+  .panel h2,
+  .panel .ahead {
+    font-size: clamp(42px, 12vw, 72px);
+  }
+}
+
+/* A pinned panel holds its stage while the scroll advances. Elements with .on-pin play
+   their keyframes between --begin and --end, two points of that progress from 0 to 1. */
+.on-pin {
+  --begin: 0;
+  --end: 1;
+}
+
+/* The shared edge crosses the middle 70% of the viewport. */
+.ocean-journey {
+  timeline-scope: --dive;
+  overflow: clip;
+  /* Match the adjoining panels even when a fractional pixel exposes the backing. */
+  background: linear-gradient(var(--foam), var(--deep) 100px);
+}
+
+@media (width < 900px) {
+  .panel {
+    --unit: 0.5svh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry-crossing) {
+    .enter-scene {
+      animation: var(--motion, terrain) var(--curve, var(--slope)) both;
+      animation-timeline: --scene;
+    }
+    .enter-scene {
+      animation-range: cover 0% cover 70svh;
+    }
+    .pinned {
+      view-timeline-name: --scene, --pinned;
+      view-timeline-inset: 15%, 0;
+    }
+    .on-pin {
+      animation: var(--motion) linear both;
+      animation-timeline: --pinned;
+      animation-range: contain calc(var(--begin) * 100%) contain calc(var(--end) * 100%);
+    }
+    @supports (timeline-scope: --dive) {
+      .dive {
+        animation: var(--motion) var(--curve, linear) both;
+        animation-timeline: --dive;
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+}
+/* Without view timelines, useParallax sets --pin and the same keyframes stay paused at that point. */
+@supports not ((animation-timeline: view()) and (animation-range: entry-crossing)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .on-pin {
+      animation: var(--motion) 1s linear both paused;
+      animation-delay: calc(
+        -1s * clamp(0, (var(--pin, 0) - var(--begin)) / (var(--end) - var(--begin)), 1)
+      );
+    }
+  }
+}
+@keyframes terrain {
+  0% {
+    translate: 0 calc(var(--from, 0) * var(--unit));
+  }
+  100% {
+    translate: 0 calc(var(--to, 0) * var(--unit));
+  }
+}
+@keyframes illuminate {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dim {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .signature {
+    color: CanvasText;
   }
 }

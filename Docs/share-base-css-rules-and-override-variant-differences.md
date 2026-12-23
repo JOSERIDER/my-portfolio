@@ -45,7 +45,7 @@ Declare shared styles in the base class and override only the properties that va
 
 ## 🧐 Real world examples
 
-- [`MountainScene.vue`](../src/components/ui/MountainScene.vue).
+- [`IntroSection.vue`](../src/components/sections/IntroSection.vue).
 
 ## ☝️ Exceptional cases: When to not take into account this convention
 

@@ -1,67 +1,178 @@
 <script setup lang="ts">
 import ContactSection from '@/components/sections/ContactSection.vue'
 import SkyParticles from '@/components/ui/SkyParticles.vue'
-import MountainScene from '@/components/ui/MountainScene.vue'
-import ChapterNav from '@/components/ui/ChapterNav.vue'
+import SummitScene from '@/components/ui/SummitScene.vue'
 import UiSocialLinks from '@/components/ui/UiSocialLinks.vue'
-import { legalLinks } from '@/data/portfolio'
-defineProps<{ mobile: boolean; pinned: boolean }>()
+import { legalLinks, sections } from '@/data/portfolio'
 </script>
 <template>
-  <footer class="panel summit">
-    <MountainScene v-if="!pinned" :mobile="mobile" :phase="2" />
-    <SkyParticles />
-    <ChapterNav
-      label="06 Contact"
-      :href="mobile ? '#inicio' : '#sobre-mi'"
-      :next="mobile ? 'Back to top ↑' : 'About ↑'"
-    />
-    <ContactSection :mobile="mobile" />
-    <div class="bar micro">
-      <span>© 2026 José Alvarez</span>
-      <UiSocialLinks compact />
-      <a v-for="link in legalLinks" :key="link.label" :href="link.url">{{ link.label }}</a>
-      <nav class="ml-auto flex gap-6">
-        <a v-if="!mobile" href="#sobre-mi">About</a>
-        <a v-if="!mobile" href="#proceso">Experience</a>
-        <a v-if="!mobile" href="#habilidades">Skills</a>
-        <a href="#inicio">Back to top ↑</a>
-      </nav>
+  <footer class="panel pinned summit">
+    <div class="vista">
+      <div class="landscape" aria-hidden="true">
+        <div class="night enter-scene"><SkyParticles scene="contact" /></div>
+        <div class="daybreak on-pin"></div>
+        <SummitScene />
+      </div>
+      <ContactSection />
+      <div class="bar micro">
+        <span>© 2026 José Alvarez</span>
+        <UiSocialLinks compact />
+        <a v-for="link in legalLinks" :key="link.label" :href="link.url">{{ link.label }}</a>
+        <nav aria-label="Footer">
+          <a
+            v-for="section in sections.slice(2, 5)"
+            :key="section.id"
+            :href="'#' + section.id"
+            class="max-desk:hidden"
+          >
+            {{ section.label }}
+          </a>
+          <a href="#inicio">Back to top ↑</a>
+        </nav>
+      </div>
     </div>
   </footer>
 </template>
 <style scoped>
-.summit {
+.vista {
+  position: relative;
+  isolation: isolate;
+  min-height: max(100svh, 650px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
-.summit :deep(.stars) {
-  top: 7%;
-  height: 48%;
-  mask: linear-gradient(to bottom, black, transparent 17%, transparent 71%, black);
+.daybreak {
+  --horizon: 62%;
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse 46% 40% at 66% var(--horizon), --alpha(var(--sky) / 60%), transparent),
+    radial-gradient(
+      ellipse 95% 56% at 62% calc(var(--horizon) + 8%),
+      --alpha(var(--sunset) / 62%),
+      transparent
+    ),
+    linear-gradient(transparent 12%, #1d4552 52%, #7d6f68 74%);
 }
-.bar {
-  position: relative;
+.night {
+  position: absolute;
+  inset: 0;
+  --motion: illuminate;
+  --curve: var(--smooth);
+}
+/* Night holds while Contact arrives. The rest of the scroll brings the day over the ridge. */
+@media (prefers-reduced-motion: no-preference) {
+  .summit {
+    /* Slide in while the headland still covers the end of Skills. */
+    margin-top: -90svh;
+    overflow-anchor: none;
+  }
+  .summit::after {
+    content: '';
+    display: block;
+    height: 90svh;
+  }
+  .vista {
+    position: sticky;
+    top: 0;
+  }
+  .daybreak {
+    --motion: daybreak;
+  }
+  @supports (animation-timeline: view()) and (animation-range: entry-crossing) {
+    .night :deep(.stars) {
+      animation:
+        heavens linear both,
+        fade-stars linear both;
+      animation-timeline: --scene, --pinned;
+      animation-range:
+        cover 0% cover 85svh,
+        contain;
+    }
+    .contact :deep(.invitation),
+    .contact :deep(.options) {
+      animation: arrive var(--ease-out) both;
+      animation-timeline: --scene;
+      animation-range: cover 10svh cover 80svh;
+    }
+    .contact :deep(.options) {
+      --distance: -4svh;
+    }
+    .night::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 65% 60%, #245461aa, transparent 65%);
+      animation: dim var(--smooth) both;
+      animation-timeline: --scene;
+      animation-range: cover 35svh cover 85svh;
+    }
+  }
+}
+@keyframes fade-stars {
+  to {
+    opacity: 0.15;
+  }
+}
+@keyframes heavens {
+  from {
+    transform: translateY(-14svh);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(var(--distance, -9svh));
+  }
+}
+/* Without view timelines, useParallax moves the scene from JavaScript. */
+@supports not ((animation-timeline: view()) and (animation-range: entry-crossing)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .night {
+      translate: 0 calc((var(--pass, 0.5) - 0.5) * 27svh);
+    }
+  }
+}
+.bar,
+nav {
   display: flex;
   align-items: center;
+  gap: 12px 32px;
   flex-wrap: wrap;
-  gap: 12px 24px;
+}
+.bar {
+  margin-top: auto;
+  min-height: 9.33svh;
   padding: 18px var(--spacing-gutter);
-  min-height: 9.33%;
   background: #1a1b19;
   border-top: 1px solid var(--rule);
 }
+nav {
+  margin-left: auto;
+}
+a {
+  padding-block: 10px;
+}
 @media (width<900px) {
-  .summit :deep(.stars) {
-    top: 8%;
-    height: 9%;
-    mask: none;
+  .daybreak {
+    --horizon: 84%;
   }
   .bar {
-    min-height: 6.75%;
-    gap: 8px 14px;
+    gap: 6px 12px;
     font-size: 10px;
+  }
+}
+</style>
+<style>
+/* Global keyframes, because scoped styles rename them and --motion would lose the reference. */
+@keyframes daybreak {
+  from {
+    opacity: 0;
+    transform: translateY(24svh);
+  }
+  to {
+    opacity: 1;
   }
 }
 </style>

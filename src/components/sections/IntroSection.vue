@@ -1,179 +1,221 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import SiteMenu from '@/components/layout/SiteMenu.vue'
 import SkyParticles from '@/components/ui/SkyParticles.vue'
-import MountainScene from '@/components/ui/MountainScene.vue'
+import LivingWave from '@/components/ui/LivingWave.vue'
+import RidgeLayers from '@/components/ui/RidgeLayers.vue'
 import { profile } from '@/data/portfolio'
-import { numberLabel } from '@/utils/formatting'
-import { ramp } from '@/utils/animation'
-defineProps<{ mobile: boolean; travel: number }>()
-const notes = [
-  { label: 'Profile', copy: profile.role + '\n& trail runner' },
-  { label: 'Experience', copy: profile.years + ' years building\nweb interfaces' },
-  { label: 'Toolkit', copy: 'Angular, Vue\n& TypeScript' },
-  { label: 'Off the clock', copy: 'Running trails in\nsouthern Spain' },
-]
-const note = ref(0)
-const next = () => (note.value = (note.value + 1) % notes.length)
+import sierra from '@/assets/contours/sierraLastLight.svg?raw'
+import horizon from '@/assets/contours/horizon.svg?raw'
+import firstCurrent from '@/assets/contours/firstCurrent.svg?raw'
+import nearCurrent from '@/assets/contours/nearCurrent.svg?raw'
+import foreshore from '@/assets/contours/foreshore.svg?raw'
 </script>
 <template>
   <section class="panel home" aria-label="Home">
-    <SkyParticles repel />
-    <SiteMenu :opacity="1 - ramp(travel, 0.08, 0.54)" />
-    <h1
-      aria-label="Jose Alvarez"
-      :class="{ lit: mobile && note > 0 }"
-      :style="{ translate: '0 ' + travel * 24 + 'svh' }"
-    >
-      <button type="button" aria-label="Cycle field notes" @click="next">
-        Jose
-        <br />
-        Alvarez
-      </button>
+    <SkyParticles scene="home" />
+    <SiteMenu />
+    <h1 class="signature">
+      José
+      <br />
+      Alvarez
     </h1>
-    <MountainScene
-      hero
-      :mobile="mobile"
-      :fragment="travel > 0.1 ? -1 : note - 1"
-      :travel="travel"
-    />
-    <div class="zones" aria-hidden="true" @pointerleave="!mobile && (note = 0)">
-      <div
-        v-for="i in 3"
-        :key="i"
-        @pointerenter="$event.pointerType === 'mouse' && !mobile && (note = i)"
-        @click="mobile ? next() : (note = i)"
-      ></div>
-    </div>
-    <div class="overlay" :style="{ opacity: 1 - ramp(travel, 0.08, 0.54) }">
-      <button type="button" class="field" aria-label="Next field note" @click="next">
-        <span class="micro">{{ numberLabel(note) }}&emsp; /&emsp; {{ notes[note]?.label }}</span>
-        <span :key="note" class="copy" aria-live="polite">{{ notes[note]?.copy }}</span>
-        <span v-if="mobile" class="micro">Tap the ridges&emsp;↗</span>
-      </button>
-      <div class="foot">
-        <button type="button" class="explore max-desk:hidden" @click="next">
-          Explore the ridges
-          <span class="micro block mt-2">Hover to read field notes</span>
-        </button>
-        <a href="#enfoque" class="micro flex items-center gap-4">
-          Scroll to explore
-          <span>↓</span>
-        </a>
-        <span class="micro desk:hidden">{{ profile.location }}</span>
+    <div class="landscape" aria-hidden="true">
+      <div class="afterglow"></div>
+      <RidgeLayers :source="sierra" class="layer sierra" />
+      <div class="ocean">
+        <LivingWave :source="horizon" class="layer horizon" :height="4" />
+        <LivingWave
+          :source="firstCurrent"
+          class="layer first"
+          :height="6"
+          :offset="1.1"
+          :foam="4"
+        />
+        <LivingWave :source="nearCurrent" class="layer near" :height="8" :offset="2.3" :foam="6" />
+        <LivingWave :source="foreshore" class="layer coast" :height="6" :offset="3.6" />
       </div>
+    </div>
+    <div class="foot">
+      <p>{{ profile.role }}, trail runner &amp; surfer</p>
+      <a href="#enfoque" class="micro">
+        Scroll to explore
+        <span aria-hidden="true">↓</span>
+      </a>
     </div>
   </section>
 </template>
 <style scoped>
 .home {
-  overflow: clip;
-  isolation: isolate;
+  height: max(100svh, 570px);
+  background: linear-gradient(#20211f, #202524 32%, #304340 51%, #899f96 68%, #061d29);
 }
 h1 {
   position: absolute;
-  top: 14.2%;
-  left: 3.33%;
-  font-size: min(11.53vw, 18.45svh);
+  left: 3.125%;
+  top: 14.44%;
+  font-size: min(14.013vw, 22.42svh);
   font-weight: 500;
-  line-height: 0.87;
-  letter-spacing: -0.07em;
-  cursor: pointer;
-  transition: color 0.32s;
-  color: transparent;
+  line-height: 1.04;
+  letter-spacing: -0.075em;
+  padding-right: 0.05em;
 }
-h1 button {
-  background: var(--signature);
-  background-clip: text;
-  outline-color: var(--color-paper);
-  display: block;
-  text-align: left;
-  letter-spacing: inherit;
-  line-height: inherit;
+.sierra {
+  --lit: 0.5;
+  --shade: #061d29;
+  --mist: 0.3;
+  --mist-color: #d8e2d2;
+  top: 40.22%;
+  width: 129.9%;
+  height: 84.08%;
 }
-.zones {
+
+.landscape {
+  z-index: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  h1 {
+    transform: translateY(calc(var(--climb, 0) * 55svh));
+  }
+  /* The last light leaves the ridges while fog fills the valleys. */
+  .sierra {
+    --lit: calc(0.5 + 0.35 * var(--climb, 0));
+    --shadow: calc(0.5 * var(--climb, 0));
+    --mist: calc(0.3 + 0.35 * var(--climb, 0));
+    transform-origin: left bottom;
+    transform: translateY(calc(-38svh * var(--climb, 0))) scale(calc(1 + 0.35 * var(--climb, 0)));
+  }
+  /* The horizon lags behind while the nearest ridges climb over the title. */
+  .sierra :deep(:is(.ridge, .mist)) {
+    transform-origin: 40% bottom;
+    transform: translate(
+        calc(var(--near) * var(--climb, 0) * -5%),
+        calc((0.4 - var(--near)) * var(--climb, 0) * 20svh)
+      )
+      scale(calc(1 + var(--near) * var(--climb, 0) * 0.16));
+  }
+  .afterglow {
+    opacity: calc(var(--climb, 0) * 1.6);
+    transform: translateY(calc((1 - var(--climb, 0)) * 26svh));
+  }
+  .ocean {
+    scale: calc(1 + 0.3 * var(--climb, 0)) calc(1 + 1.15 * var(--climb, 0));
+  }
+  .home .first,
+  .home .near {
+    transform: scale(calc(1 + 0.7 * var(--climb, 0)), calc(1 + 0.38 * var(--climb, 0)));
+  }
+  .home .coast {
+    transform-origin: bottom;
+    transform: scaleY(calc(1 + 2.8 * var(--climb, 0)));
+  }
+  .foot,
+  :deep(.site) {
+    opacity: var(--chrome, 1);
+  }
+}
+.afterglow {
   position: absolute;
-  inset: 45% 0 15%;
-  display: flex;
+  inset: 0 0 20%;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 62% 58% at 64% 62%,
+    --alpha(var(--sunset) / 62%),
+    --alpha(var(--sunset) / 20%) 52%,
+    transparent
+  );
 }
-.zones div {
-  flex: 1;
+.landscape::after {
+  content: '';
+  position: absolute;
+  inset: 94% 0 0;
+  background: linear-gradient(transparent, var(--color-surface));
 }
-.field,
+.ocean {
+  position: absolute;
+  inset: 0;
+  transform-origin: bottom;
+}
+.ocean .layer {
+  bottom: -3.34%;
+}
+.horizon {
+  height: 46.2%;
+}
+.first {
+  transform-origin: bottom right;
+  height: 42.3%;
+}
+.near {
+  transform-origin: bottom left;
+  height: 42.7%;
+}
+.ocean .coast {
+  bottom: 0;
+  height: 23.31%;
+}
+
 .foot {
   position: absolute;
-  text-align: left;
-}
-.field {
-  left: 67.36%;
-  top: 17.77%;
-}
-.field .micro {
-  display: block;
-  color: #d5d6d1;
-}
-.copy {
-  display: block;
-  font-size: min(2.5vw, 4svh);
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  white-space: pre-line;
-  margin-top: 16px;
-  animation: settle 0.42s var(--ease-out);
-}
-.foot {
-  bottom: 6%;
-  inset-inline: var(--spacing-gutter);
+  inset: auto var(--spacing-gutter) 4.7% 3.125%;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.explore {
-  font-size: clamp(22px, 2vw, 29px);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  text-align: left;
+p {
+  position: relative;
+  top: 1.75svh;
+  font-size: clamp(23px, 2.15vw, 43px);
+  letter-spacing: -0.036em;
+  line-height: 1.2;
 }
-.foot a span {
+a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 13px;
+  min-height: 44px;
+}
+.ocean {
+  --crest-foam: #cfe9df;
+}
+a span {
   font: 34px var(--font-sans);
 }
 @media (width<900px) {
   h1 {
-    top: 15.16%;
-    left: 4.1%;
-    font-size: min(29.48vw, 14.4svh);
-    letter-spacing: -0.075em;
-    line-height: 0.89;
+    font-size: min(28vw, 15svh);
+    left: 4%;
+    line-height: 0.96;
   }
-  .field {
-    top: 75%;
-    left: var(--spacing-gutter);
+  .sierra {
+    width: 181%;
+    left: -24%;
+    height: 68%;
+    top: 42%;
   }
-  .field .micro:first-child {
-    color: var(--color-icy-aqua);
-  }
-  .copy {
-    font-size: clamp(25px, 3.7svh, 32px);
-    margin: 10px 0 14px;
-  }
-  .field .micro:last-child,
-  .foot .micro {
-    font-size: clamp(9px, 2.7vw, 11px);
+  .ocean {
+    width: 135%;
+    left: -23%;
+    height: 88%;
+    bottom: 0;
+    top: auto;
   }
   .foot {
-    bottom: 0;
-    height: 7.7%;
-    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 8px;
+    bottom: 3%;
+    left: var(--spacing-gutter);
   }
-  .foot a {
-    gap: 6px;
-    min-height: 44px;
+  p {
+    top: 0;
+    font-size: clamp(18px, 4.7vw, 27px);
   }
-  .foot a span {
-    font-size: 16px;
+  a {
+    font-size: 11px;
+    gap: 10px;
   }
-  .zones {
-    inset: 40% 0 26%;
+  a span {
+    font-size: 23px;
   }
 }
 </style>

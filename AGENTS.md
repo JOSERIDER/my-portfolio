@@ -20,7 +20,7 @@ This repository contains José Alvarez's portfolio. It is a static, single-page 
 | `src/composables/`                | Scroll progress and return-to-top behavior.                                  |
 | `src/data/portfolio.ts`           | Section IDs, work history, profiles, and contact configuration.              |
 | `src/assets/` and `public/fonts/` | Global styles, theme, images, and local fonts.                               |
-| `src/utils/`                      | Animation and formatting utilities.                                          |
+| `src/utils/`                      | Reading and drawing of the exported contours.                                |
 | `tests/portfolio.test.mjs`        | Production build tests with Playwright Core and a local Chrome installation. |
 | `Docs/`                           | Project conventions and examples.                                            |
 

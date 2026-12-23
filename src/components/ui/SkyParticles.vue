@@ -1,6 +1,70 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-const props = defineProps<{ repel?: boolean }>()
+const props = defineProps<{ scene: 'home' | 'dawn' | 'skills' | 'contact' }>()
+// Figma tile origins in the desktop frame, followed by the exported star pattern.
+const tiles = {
+  home: [
+    [1215, 304, 14],
+    [950, 295, 13],
+    [1230, 219, 12],
+    [790, 191, 14],
+    [600, 210, 13],
+    [1220, 90, 13],
+    [1010, 76, 14],
+    [801, 79, 12],
+    [585, 120, 14],
+    [342, 90, 13],
+    [40, 78, 12],
+    [717, 9, 13],
+    [490, 25, 12],
+    [270, 16, 14],
+  ],
+  skills: [
+    [1230, 940.58, 15],
+    [1110, 920.57, 16],
+    [898, 922.41, 17],
+    [685, 914.59, 15],
+    [455, 909.99, 17],
+    [245, 920.11, 16],
+    [24, 913.44, 15],
+    [558, 886.3, 17],
+    [570, 856.4, 16],
+    [1212, 830.64, 17],
+    [981, 829.95, 15],
+    [775, 829.72, 16],
+    [542, 833.63, 15],
+    [298, 829.26, 17],
+    [56, 830.64, 16],
+  ],
+  contact: [
+    [1230, 546, 18],
+    [1110, 459, 19],
+    [898, 467, 20],
+    [685, 433, 18],
+    [455, 413, 20],
+    [245, 457, 19],
+    [24, 428, 18],
+    [558, 310, 20],
+    [570, 180, 19],
+    [1212, 68, 20],
+    [981, 65, 18],
+    [775, 64, 19],
+    [542, 81, 18],
+    [298, 62, 20],
+    [56, 68, 19],
+  ],
+} as const
+// The sky above the first ridge stays the same from dusk to dawn.
+const patterns = { ...tiles, dawn: tiles.home }
+const assets = import.meta.glob<string>('@/assets/contours/starlight*.svg', {
+  eager: true,
+  import: 'default',
+})
+const field = patterns[props.scene].map(([x, y, id]) => ({
+  left: (x / 1440) * 100 + '%',
+  top: (y / (props.scene === 'skills' ? 950 : 900)) * 100 + '%',
+  src: assets['/src/assets/contours/starlight' + id + '.svg'],
+}))
 const sky = useTemplateRef('sky')
 const pulse = ref(-1)
 
@@ -57,7 +121,9 @@ let disableRepulsion: (() => void) | undefined
 
 onMounted(() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (props.repel && sky.value) disableRepulsion = enableRepulsion(sky.value, reducedMotion)
+  if (props.scene === 'skills' || props.scene === 'dawn') return
+  if (props.scene === 'home' && sky.value)
+    disableRepulsion = enableRepulsion(sky.value, reducedMotion)
   starTimer = window.setInterval(() => {
     if (document.hidden || reducedMotion.matches) return
     const rightward = Math.random() < 0.5
@@ -75,24 +141,16 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="sky" class="stars" :class="{ repel }" aria-hidden="true">
+  <div ref="sky" class="stars" :class="{ repel: scene === 'home' }" aria-hidden="true">
     <span
-      v-for="i in 16"
+      v-for="(tile, i) in field"
       :key="i"
+      :style="{ left: tile.left, top: tile.top }"
       :class="{ pulse: pulse === i }"
       @click="pulse = i"
       @animationend="pulse = -1"
     >
-      <i
-        v-for="j in 5"
-        :key="j"
-        :style="{
-          left: ((i * 37 + j * 29) % 96) + '%',
-          top: ((i * i * 13 + j * j * 17) % 90) + '%',
-          width: 1.5 + ((i * j) % 6) * 0.44 + 'px',
-          opacity: 0.38 + ((i + j) % 5) * 0.12,
-        }"
-      ></i>
+      <i :style="{ backgroundImage: 'url(' + tile.src + ')' }"></i>
     </span>
   </div>
   <div
@@ -107,10 +165,9 @@ onUnmounted(() => {
 <style scoped>
 .stars {
   position: absolute;
-  inset: 0 0 auto;
-  height: 40%;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.65;
 }
 .shooting-star {
   position: absolute;
@@ -137,45 +194,39 @@ onUnmounted(() => {
   }
 }
 span {
-  position: relative;
-  display: block;
+  position: absolute;
+  width: 13.889%;
+  height: 8.89%;
+  pointer-events: auto;
 }
 i {
-  position: absolute;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--color-paper);
-  transition: 0.46s var(--ease-out);
-}
-i:nth-child(odd) {
-  --glow: var(--color-powder-blush);
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition:
+    translate 0.46s var(--ease-out),
+    scale 0.46s var(--ease-out);
 }
 @media (hover: hover) {
   .stars:not(.repel) span:hover i {
-    transform: translateY(-5px) scale(1.8);
-    background: var(--glow, var(--color-icy-aqua));
-    box-shadow: 0 0 9px var(--color-icy-aqua);
+    scale: 1.12;
+    filter: brightness(1.7);
   }
 }
 .pulse i {
-  animation: glow 1.05s ease-in-out;
+  animation: glow 1s ease-out;
 }
 @keyframes glow {
   50% {
-    transform: translateY(-6px) scale(2);
-    background: var(--glow, var(--color-icy-aqua));
-    box-shadow: 0 0 10px var(--color-icy-aqua);
+    scale: 1.12;
+    filter: brightness(2);
   }
 }
 @media (width<900px) {
-  .stars {
-    height: 9%;
-    inset-inline: 22px;
-    top: 7%;
-    grid-template-columns: 1fr 1fr;
-  }
-  .stars span:nth-child(n + 3) {
-    display: none;
+  span {
+    width: 24%;
   }
 }
 </style>

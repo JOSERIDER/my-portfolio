@@ -1,86 +1,231 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useId, useTemplateRef } from 'vue'
-import { ramp, smooth } from '@/utils/animation'
-import { ridges } from '@/data/ridges'
-
-defineProps<{ mobile: boolean; reveal: number; zoom: number }>()
-const id = useId()
-const panel = useTemplateRef('panel')
-const phrase = useTemplateRef('phrase')
-const fullScale = ref(1)
-
-// Measure the unscaled lines only on resize, including changes to the font and line breaks.
-const observer = new ResizeObserver(() => {
-  const box = panel.value
-  const text = phrase.value
-  if (!box || !text?.offsetHeight || !text.offsetWidth) return
-  fullScale.value =
-    1.8 * Math.max(box.clientHeight / text.offsetHeight, box.clientWidth / text.offsetWidth)
-})
-onMounted(() => {
-  if (panel.value) observer.observe(panel.value)
-  if (phrase.value) observer.observe(phrase.value)
-})
-onUnmounted(() => observer.disconnect())
+import RidgeLayers from '@/components/ui/RidgeLayers.vue'
+import SkyParticles from '@/components/ui/SkyParticles.vue'
+import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
 </script>
 <template>
-  <section
-    ref="panel"
-    class="panel approach"
-    aria-label="Approach"
-    :style="{
-      visibility: !reveal || zoom === 1 ? 'hidden' : 'visible',
-      clipPath: reveal === 1 ? 'none' : 'url(#' + id + ')',
-    }"
-  >
-    <svg width="0" height="0" class="absolute" aria-hidden="true">
-      <defs>
-        <clipPath :id="id" clipPathUnits="objectBoundingBox">
-          <path
-            :d="ridges[5]"
-            :transform="`translate(0 ${1 - 1.45 * reveal}) scale(.001 .00064)`"
-          />
-          <rect x="0" :y="1.63 - 1.45 * reveal" width="1" height="1" />
-        </clipPath>
-      </defs>
-    </svg>
-    <h2
-      ref="phrase"
-      class="signature"
-      :style="{
-        opacity: 1 - smooth(ramp(zoom, 0.76, 1)),
-        transform: `scale(${(0.8 + 0.2 * reveal) * fullScale ** smooth(zoom)})`,
-      }"
-    >
-      {{
-        mobile
-          ? 'I BUILD FAST,\nACCESSIBLE\nINTERFACES THAT\nFEEL NATURAL\nON ANY SCREEN.'
-          : 'I BUILD FAST, ACCESSIBLE INTERFACES\nTHAT FEEL NATURAL ON ANY SCREEN.'
-      }}
+  <section class="panel approach" aria-label="Approach">
+    <div class="night"><SkyParticles scene="dawn" /></div>
+    <div class="landscape" aria-hidden="true">
+      <div class="sunrise"></div>
+      <RidgeLayers :source="dawnRidgelines" class="layer mountains" />
+      <img class="layer hill far" src="@/assets/contours/foothill0.svg" alt="" />
+      <img class="layer hill middle" src="@/assets/contours/foothill1.svg" alt="" />
+      <img class="layer hill near" src="@/assets/contours/foothill2.svg" alt="" />
+    </div>
+    <div aria-hidden="true" class="clouds">
+      <span v-for="i in 4" :key="i" :style="{ '--bank': i }"></span>
+    </div>
+    <span aria-hidden="true" class="ahead">About me</span>
+    <h2 class="signature">
+      I build fast, accessible interfaces
+      <br class="max-desk:hidden" />
+      that feel natural on any screen.
     </h2>
-    <a class="sr-only focus:not-sr-only focus:absolute focus:bottom-8" href="#sobre-mi">
-      About me ↓
-    </a>
   </section>
 </template>
 <style scoped>
 .approach {
-  display: grid;
-  place-items: center;
-  background: var(--color-surface);
+  height: clamp(480px, 47.22vw, 90svh);
+  background: linear-gradient(#20211f, #24393c 38%, #547f80 63%, var(--sky) 76%, var(--sand));
+}
+.night,
+.sunrise,
+.clouds,
+.ahead {
+  display: none;
+}
+.mountains {
+  --sun: #ffb27a;
+  --lit: 0.5;
+  --mist: 0.35;
+  --mist-color: #fbeedb;
+  top: 43.68%;
+  height: 103.4%;
+}
+.hill {
+  bottom: -17.65%;
+}
+.far {
+  height: 53.74%;
+}
+.middle {
+  height: 47.27%;
+}
+.near {
+  height: 42.69%;
+}
+.landscape::after {
+  content: '';
+  position: absolute;
+  inset: 76.47% 0 0;
+  background: linear-gradient(transparent, var(--sand) 97%);
 }
 .approach h2 {
   position: relative;
+  top: 26.91%;
+  margin: auto;
+  width: fit-content;
+  left: 2.33%;
   text-align: center;
-  white-space: pre;
+  text-transform: uppercase;
   font-size: 4vw;
   line-height: 1.08;
   letter-spacing: -0.0775em;
+  --signature: linear-gradient(90deg, #ffa69e, #faf3dd, #b8f2e6, #aed9e0, #929aa2, #979fa6);
 }
 @media (width<900px) {
+  .approach {
+    height: max(72svh, 490px);
+  }
   .approach h2 {
-    font-size: min(8.20513vw, 6svh);
+    left: 0;
+    top: 20%;
+    width: 90%;
+    font-size: min(8.2vw, 6.3svh);
     letter-spacing: -0.06em;
+    text-wrap: balance;
+  }
+  .mountains {
+    width: 170%;
+    left: -35%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .approach {
+    display: grid;
+    place-items: center;
+    background: var(--color-surface);
+    /* One moving silhouette clips both the charcoal and the letters. */
+    mask-image: url('@/assets/contours/sierraLastLight.svg'), linear-gradient(black, black);
+    mask-repeat: no-repeat;
+    mask-size:
+      130% 100%,
+      100% 110%;
+    mask-position:
+      left var(--edge, 100svh),
+      left calc(var(--edge, 100svh) + 60svh);
+  }
+  /* Dawn breaks under the phrase, then the camera flies between its lines. */
+  .landscape {
+    opacity: var(--daylight, 0);
+    transform: translateY(calc(var(--flight, 0) * 34svh)) scale(calc(1 + var(--flight, 0) * 0.7));
+    transform-origin: 50% 70%;
+    background: linear-gradient(
+      transparent 44%,
+      #24393c 62%,
+      #547f80 77%,
+      var(--sky) 90%,
+      var(--sand)
+    );
+  }
+  .landscape::after {
+    opacity: 0.35;
+  }
+  /* Stars fill the sky until the sun clears the far ridge. */
+  .night {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* Every star carries a filter, so keep them on a layer that never repaints. */
+    will-change: opacity, transform;
+    opacity: calc(0.7 * (1 - var(--dawn, 0)) * (1 - var(--flight, 0)));
+    transform: translateY(calc((0.5 - var(--dawn, 0)) * 9svh));
+  }
+  .night :deep(span) {
+    pointer-events: none;
+  }
+  .sunrise {
+    display: block;
+    position: absolute;
+    left: 58%;
+    top: 58%;
+    width: max(17vw, 130px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    /* Haze swallows the lower half of the disc. */
+    background: linear-gradient(#ffe3b0, var(--sunset) 48%, transparent 82%);
+    transform: translateY(calc((1 - var(--dawn, 0)) * 44svh));
+  }
+  .sunrise::before {
+    content: '';
+    position: absolute;
+    inset: -190%;
+    background: radial-gradient(
+      closest-side,
+      --alpha(var(--sky) / 52%) 18%,
+      --alpha(var(--sunset) / 20%) 46%,
+      transparent
+    );
+  }
+  /* The camera crosses four cloud banks on its way to About. Each one opens after the last. */
+  .clouds {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .clouds span {
+    --through: clamp(0, var(--flight, 0) * 1.6 - var(--bank) * 0.15, 1);
+    position: absolute;
+    inset: 0;
+    opacity: calc(var(--through) * (1 - var(--through)) * 4);
+    background:
+      radial-gradient(
+        ellipse 30% 17% at 24% calc(44% + var(--bank) * 5%),
+        --alpha(#8fb9b3 / 42%),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 26% 15% at 74% calc(66% - var(--bank) * 6%),
+        --alpha(var(--sky) / 13%),
+        transparent
+      ),
+      radial-gradient(ellipse 34% 14% at 52% 82%, --alpha(#8fb9b3 / 40%), transparent);
+    transform: scale(calc(0.8 + var(--through) * var(--through) * 3.4));
+  }
+  .clouds span:nth-child(even) {
+    scale: -1 1;
+  }
+  .mountains {
+    --lit: var(--dawn, 0);
+    --mist: calc(0.85 - 0.45 * var(--dawn, 0));
+    top: 52%;
+    height: 78%;
+  }
+  .mountains :deep(:is(.ridge, .mist)) {
+    transform: translateY(calc((1 - var(--dawn, 0)) * (8svh + var(--near) * 34svh)));
+  }
+  .hill {
+    --near: 1.1;
+    bottom: -34%;
+    transform: translateY(calc((1 - var(--dawn, 0)) * (8svh + var(--near) * 34svh)));
+  }
+  .hill.middle {
+    --near: 1.35;
+  }
+  .hill.near {
+    --near: 1.6;
+  }
+  .approach h2 {
+    top: auto;
+    left: auto;
+    white-space: nowrap;
+    transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
+    transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 0.8));
+  }
+  .ahead {
+    display: block;
+    position: absolute;
+    white-space: nowrap;
+    transform-origin: 0 0;
+    color: var(--sunset);
+  }
+}
+@media (width<900px) and (prefers-reduced-motion: no-preference) {
+  .approach h2 {
+    white-space: normal;
   }
 }
 </style>

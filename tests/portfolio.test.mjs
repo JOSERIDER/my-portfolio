@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, getComputedStyle, CSS */
 import process from 'node:process'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -71,11 +71,6 @@ for (const width of [390, 1440]) {
   test(`profile, portrait and download at ${width}px`, async (t) => {
     const page = await visit(t, '/', { viewport })
     await page.getByRole('heading', { name: 'José Alvarez' }).waitFor()
-    await page.getByRole('button', { name: 'Next field note' }).click()
-    await page
-      .locator('.field')
-      .getByText(/5\+ years/)
-      .waitFor()
     await page.locator('header a[href="#sobre-mi"]').click()
     const hero = page.locator('.about')
     const portrait = hero.locator('button')
@@ -119,131 +114,98 @@ for (const width of [390, 1440]) {
     await panel.waitFor({ state: 'hidden' })
   })
 
-  test(`reduced motion exposes all sections without pinning at ${width}px`, async (t) => {
+  test(`native anchors and reduced motion at ${width}px`, async (t) => {
     const page = await visit(t, '/', { viewport })
     assert.equal(await page.locator('.panel:not([inert])').count(), 6)
-    assert.equal(await page.locator('.pinned').count(), 0)
-    await page.locator('header a[href="#habilidades"]').click()
-    await page.waitForURL('**/#habilidades')
-    const skills = page.locator('.toolkit')
-    assert.deepEqual(await skills.locator('strong').allTextContents(), [
-      'Tools & Cloud',
-      'Testing',
+    for (const id of ['enfoque', 'sobre-mi', 'proceso', 'habilidades', 'contacto']) {
+      await page.locator(`.home a[href="#${id}"]`).click()
+      await page.waitForURL('**/#' + id)
+      const target = page.locator('#' + id)
+      const box = await target.boundingBox()
+      assert.ok(Math.abs(box.y) < 2)
+    }
+    assert.deepEqual(await page.locator('.toolkit h3').allTextContents(), [
       'Frameworks',
       'Languages',
+      'Testing',
+      'Tools & Cloud',
     ])
-    for (const row of await skills.locator('button').all()) {
-      await row.click()
-      assert.equal(await row.getAttribute('aria-pressed'), 'true')
-      await row.click()
-      assert.equal(await row.getAttribute('aria-pressed'), 'false')
-    }
-    await page.getByRole('button', { name: /IES Saladillo/ }).click()
-    assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
-    await page.locator('.career a[href="#contacto"]').click()
-    await page.waitForURL('**/#contacto')
+    assert.equal(
+      await page.locator('.sierra').evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
     await page.locator('.bar a[href="#inicio"]').click()
     assert.equal(await page.evaluate(() => window.scrollY), 0)
   })
-  test(`Approach holds, fills the viewport and reverses at ${width}px`, async (t) => {
-    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
-    await page.evaluate(() => document.fonts.ready)
-    await page.locator('.home a[href="#enfoque"]').click()
-    await page.waitForFunction(
-      () => Math.abs(document.getElementById('enfoque').getBoundingClientRect().top) < 1,
-    )
-    const phrase = page.locator('.approach:not([inert]) h2')
-    const bounds = await phrase.boundingBox()
-    assert.equal(
-      (await phrase.textContent()).replace(/\s+/g, ' '),
-      'I BUILD FAST, ACCESSIBLE INTERFACES THAT FEEL NATURAL ON ANY SCREEN.',
-    )
-    assert.equal((await phrase.innerText()).split('\n').length, width === 390 ? 5 : 2)
-    assert.ok(bounds.width < width)
-    await scroll(page, 2)
-    assert.deepEqual(await phrase.boundingBox(), bounds)
-    await scroll(page, 3.48)
-    const expanded = await phrase.boundingBox()
-    assert.ok(expanded.width >= width && expanded.height >= viewport.height)
-    assert.ok(Math.abs(expanded.x + expanded.width / 2 - width / 2) < 1)
-    assert.ok(Math.abs(expanded.y + expanded.height / 2 - viewport.height / 2) < 1)
-    await scroll(page, 3.8)
-    const opacity = await page
-      .locator('.about')
-      .evaluate((el) => Number(window.getComputedStyle(el).opacity))
-    assert.ok(opacity > 0 && opacity < 1)
-    const portrait = page.locator('.portrait')
-    const entering = await portrait.boundingBox()
-    await scroll(page, 4.35)
-    const final = await portrait.boundingBox()
-    assert.equal(entering.width, final.width)
-    assert.ok(Math.abs(entering.height - final.height) < 0.01)
-    assert.ok(entering.y > final.y)
-    assert.ok(await page.locator('.about:not([inert])').isVisible())
-    await scroll(page, 1.5)
-    assert.deepEqual(await phrase.boundingBox(), bounds)
-    await scroll(page, 0)
-    assert.ok(await page.locator('.home:not([inert])').isVisible())
-  })
-  test(`scroll handoffs work in both directions at ${width}px`, async (t) => {
-    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
-    await page.locator('.pinned').waitFor()
-    await scroll(page, 4.35)
-    assert.ok(await page.locator('.about:not([inert])').isVisible())
-    const companies = [
+
+  test(`the wave follows each career selection at ${width}px`, async (t) => {
+    const page = await visit(t, '/#proceso', { viewport, reducedMotion: 'no-preference' })
+    const trail = page.getByRole('navigation', { name: 'Career milestones' })
+    for (const name of [
       'IES Saladillo',
       'Kaikoo',
       'Kairós Digital Solutions',
       'Divilo',
       'FROGED',
       'NextPort.AI',
-    ]
-    for (const [i, name] of companies.entries()) {
-      await scroll(page, 6.2 + i * 0.56)
-      assert.equal(await page.locator('.job h3').textContent(), name)
-      assert.match(
-        await page.locator('[aria-current=step]').getAttribute('aria-label'),
-        new RegExp(name),
+    ]) {
+      const button = trail.getByRole('button', { name: new RegExp(name) })
+      await button.focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await button.getAttribute('aria-current'), 'step')
+      assert.equal(await page.locator('.job h3').innerText(), name)
+      const paths = page.locator('.contour path')
+      assert.equal(await paths.count(), 6)
+      await button.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      assert.ok(
+        await paths.evaluateAll((nodes) => nodes.every((path) => path.getTotalLength() > 1440)),
+      )
+      assert.ok(
+        await button.evaluate(
+          (el) =>
+            el.getBoundingClientRect().top >
+            document.querySelector('.job').getBoundingClientRect().bottom,
+        ),
       )
     }
-    const mountain = page.locator('.stage > svg')
-    const path = mountain.locator('defs path').nth(2)
-    const before = await path.getAttribute('transform')
-    await scroll(page, 10)
-    const middle = await path.getAttribute('transform')
-    assert.notEqual(before, middle)
-    await scroll(page, 11)
-    assert.notEqual(await path.getAttribute('transform'), middle)
-    await page.locator('.index button').first().click()
-    assert.equal(await page.locator('.index button').first().getAttribute('aria-pressed'), 'true')
-    await scroll(page, 13)
-    await page.locator('textarea').fill('Keep this draft')
-    await scroll(page, 10)
-    assert.equal(await path.getAttribute('transform'), middle)
-    await scroll(page, 9)
-    assert.equal(await path.getAttribute('transform'), before)
-    await scroll(page, 13)
-    assert.equal(await page.locator('textarea').inputValue(), 'Keep this draft')
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.locator('.pinned').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('textarea').inputValue(), 'Keep this draft')
+    await trail.getByRole('button', { name: /Divilo/ }).click()
+    assert.equal(await page.locator('.job h3').innerText(), 'Divilo')
+    const shape = () => page.locator('.distant path').getAttribute('d')
+    const still = await shape()
+    await page.waitForTimeout(200)
+    assert.equal(await shape(), still)
+    await trail.getByRole('button', { name: /Kaikoo/ }).click()
+    assert.notEqual(await shape(), still)
   })
-  test(`anchor navigation and career selection at ${width}px`, async (t) => {
-    const page = await visit(t, '/#proceso', { viewport, reducedMotion: 'no-preference' })
-    await page.locator('.career:not([inert])').waitFor()
-    await page.getByRole('button', { name: /Divilo/ }).click()
-    await page.locator('.job h3').getByText('Divilo').waitFor()
-    await page.getByRole('button', { name: /Latest/ }).click()
-    await page.locator('.job h3').getByText('NextPort.AI').waitFor()
-    await page.locator('.career a[href="#contacto"]').click()
-    await page.locator('footer:not([inert])').waitFor()
-    await page.locator('.bar a[href="#inicio"]').click()
-    await page.waitForFunction(() => window.scrollY === 0)
+
+  test(`scroll keeps the landscape reversible and contact reachable at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    const intro = page.locator('.home .ocean')
+    const before = await intro.evaluate((el) => getComputedStyle(el).scale)
+    await scroll(page, 0.55)
+    if (await page.evaluate(() => CSS.supports('animation-timeline: view()'))) {
+      assert.notEqual(await intro.evaluate((el) => getComputedStyle(el).scale), before)
+    }
+    await scroll(page, 0)
+    assert.equal(await intro.evaluate((el) => getComputedStyle(el).scale), before)
+    await page.locator('header a[href="#contacto"]').click()
+    await page.waitForURL('**/#contacto')
+    assert.equal(
+      await page.locator('footer .primary').getAttribute('href'),
+      'mailto:portfolio@example.test',
+    )
+    await page.getByRole('button', { name: 'Contact form' }).click()
+    await page.locator('textarea').fill('Keep this draft')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Contact form' }).click()
+    assert.equal(await page.locator('textarea').inputValue(), 'Keep this draft')
   })
 }
 test('contact validates fields and submits to the configured endpoint', async (t) => {
   const page = await visit(t, '/#contacto', { viewport: { width: 390, height: 844 } })
   const contact = page.getByRole('region', { name: 'Contact' })
+  await contact.getByRole('button', { name: 'Contact form' }).click()
   const profiles = contact.getByRole('navigation', { name: 'Social profiles' })
   assert.equal(await profiles.getByRole('link').count(), 2)
   assert.equal(
@@ -276,70 +238,32 @@ test('contact validates fields and submits to the configured endpoint', async (t
   assert.equal(await page.locator('footer form').count(), 1)
 })
 
-test('mobile taps cycle field notes and animate stars', async (t) => {
-  const page = await visit(t, '/', {
-    isMobile: true,
-    hasTouch: true,
-    viewport: { width: 390, height: 844 },
-    reducedMotion: 'no-preference',
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 900, height: 680 },
+  { width: 1440, height: 900 },
+]) {
+  test(`all sections fit at ${viewport.width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport })
+    await page.evaluate(async () => {
+      await document.fonts.ready
+    })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width)
+    if (viewport.width === 1440)
+      assert.deepEqual(
+        await page.locator('.panel').evaluateAll((nodes) => nodes.map((el) => el.offsetHeight)),
+        [900, 680, 950, 1010, 950, 900],
+      )
+    for (const control of await page
+      .locator('header nav a,.bar a,.portrait,.career button')
+      .all()) {
+      const box = await control.boundingBox()
+      if (box) assert.ok(box.x >= 0 && box.x + box.width <= viewport.width)
+    }
+    await page.locator('footer .primary').click({ trial: true })
   })
-  await page.locator('.home .stars span').first().tap()
-  await page.locator('.home .pulse').waitFor()
-  await page.locator('h1').tap()
-  await page.locator('h1.lit').waitFor()
-  await page.locator('.zones div').first().tap()
-  await page
-    .locator('.field')
-    .getByText(/TypeScript/)
-    .waitFor()
-})
-
-test('desktop hover reveals notes, highlights a layer and resets on leave', async (t) => {
-  const page = await visit(t, '/', {
-    viewport: { width: 1440, height: 900 },
-    reducedMotion: 'no-preference',
-  })
-  await page.locator('h1 button').hover()
-  await page.waitForFunction(
-    () => window.getComputedStyle(document.querySelector('h1')).color === 'rgba(0, 0, 0, 0)',
-  )
-  await page.locator('.zones div').nth(1).hover()
-  await page
-    .locator('.field')
-    .getByText(/TypeScript/)
-    .waitFor()
-  await page.locator('.home .moving').waitFor()
-  await page.mouse.move(0, 0)
-  await page.locator('.home .moving').waitFor({ state: 'detached' })
-  await scroll(page, 11)
-  await page.locator('.index button').nth(1).hover()
-  await page.locator('.index strong.signature').waitFor()
-  assert.equal(await page.locator('.stage > svg defs path[style*="translate"]').count(), 6)
-  await page.mouse.move(0, 0)
-  await page.locator('.index strong.signature').waitFor({ state: 'detached' })
-})
-
-test('short phones keep a readable profile and an unobstructed contact form', async (t) => {
-  const page = await visit(t, '/', {
-    viewport: { width: 375, height: 667 },
-    reducedMotion: 'no-preference',
-  })
-  await scroll(page, 4.35)
-  assert.equal(
-    await page
-      .locator('.about')
-      .evaluate(
-        (el) =>
-          window.getComputedStyle(el).clipPath === 'none' ||
-          el.contains(document.elementFromPoint(240, 150)),
-      ),
-    true,
-  )
-  await scroll(page, 13)
-  await page.getByLabel('Message', { exact: true }).fill('Hello')
-  await page.getByRole('button', { name: 'Send message' }).click({ trial: true })
-  assert.ok(await page.locator('footer').evaluate((el) => el.scrollHeight <= el.clientHeight + 1))
-})
+}
 
 test('Home and footer show a shooting star every 5 seconds', async (t) => {
   const page = await visit(t, '/', { reducedMotion: 'no-preference' })
@@ -363,12 +287,14 @@ test('Home stars move away from the mouse and return to rest', async (t) => {
   const page = await visit(t, '/', { reducedMotion: 'no-preference' })
   const star = page.locator('.home .stars i').first()
   const origin = await star.boundingBox()
-  await page.mouse.move(origin.x - 20, origin.y)
+  const centerX = origin.x + origin.width / 2
+  const centerY = origin.y + origin.height / 2
+  await page.mouse.move(centerX - 20, centerY)
   await page.waitForFunction(
     (x) => document.querySelector('.home .stars i').getBoundingClientRect().x > x + 20,
     origin.x,
   )
-  await page.mouse.move(origin.x + 20, origin.y)
+  await page.mouse.move(centerX + 20, centerY)
   await page.waitForFunction(
     (x) => document.querySelector('.home .stars i').getBoundingClientRect().x < x - 20,
     origin.x,
@@ -379,3 +305,486 @@ test('Home stars move away from the mouse and return to rest', async (t) => {
     origin.x,
   )
 })
+
+for (const viewport of [
+  { width: 502, height: 689 },
+  { width: 1440, height: 900 },
+]) {
+  test(
+    'the mountain covers the title and the camera follows the six jobs at ' + viewport.width,
+    async (t) => {
+      const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+      await page.evaluate(() => document.fonts.ready)
+      const title = page.locator('.home h1')
+      const original = await title.boundingBox()
+      await scroll(page, 0.25)
+      const middle = await title.boundingBox()
+      assert.ok(middle.y > original.y)
+      assert.ok((await page.locator('.sierra').boundingBox()).y < middle.y + middle.height)
+      await scroll(page, 0)
+      assert.equal((await title.boundingBox()).y, original.y)
+      const [top, run] = await page
+        .locator('.track')
+        .evaluate((el) => [
+          el.getBoundingClientRect().top,
+          parseFloat(getComputedStyle(el, '::after').height),
+        ])
+      const names = [
+        'NextPort.AI',
+        'FROGED',
+        'Divilo',
+        'Kairós Digital Solutions',
+        'Kaikoo',
+        'IES Saladillo',
+      ]
+      for (const index of [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0]) {
+        await scroll(page, (top + ((index + 0.5) * run) / 6) / viewport.height)
+        assert.equal(await page.locator('.job h3').innerText(), names[index])
+        assert.equal(
+          await page.locator('.sea button').nth(index).getAttribute('aria-current'),
+          'step',
+        )
+        assert.ok(Math.abs((await page.locator('.career').boundingBox()).y) < 1)
+        // The crest settles under the selected year.
+        await page.waitForFunction((selected) => {
+          const tops = Array.from(document.querySelectorAll('.sea button'), (el) =>
+            parseFloat(el.style.top),
+          )
+          return tops.every((top, i) => i === selected || top > tops[selected] + 1)
+        }, index)
+      }
+      // Between two stops the wave is on its way instead of snapping to the next year.
+      const crest = () =>
+        page
+          .locator('.sea button')
+          .first()
+          .evaluate((el) => parseFloat(el.style.top))
+      const rest = await crest()
+      await scroll(page, (top + run / 6) / viewport.height)
+      await page.waitForTimeout(1200)
+      const halfway = await crest()
+      await scroll(page, (top + (1.5 * run) / 6) / viewport.height)
+      await page.waitForTimeout(1200)
+      const arrived = await crest()
+      assert.ok(halfway > rest + 2 && halfway < arrived - 2, `${rest} ${halfway} ${arrived}`)
+    },
+  )
+}
+
+async function reachLastWave(page) {
+  const end = await page
+    .locator('.track')
+    .evaluate(
+      (el) =>
+        el.getBoundingClientRect().top +
+        window.scrollY +
+        parseFloat(getComputedStyle(el, '::after').height),
+    )
+  await scroll(page, end / 900)
+  const guide = await page.locator('.measure').boundingBox()
+  return end + guide.y - 180
+}
+
+test('the final wave dives in both directions after the career sequence', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  await page.evaluate(() => document.fonts.ready)
+  const start = await reachLastWave(page)
+  const crest = page.locator('.distant')
+  await crest.evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations()
+        .filter((a) => a.transitionProperty)
+        .map((a) => a.finished),
+    ),
+  )
+  const positions = [180, 180, -18, -72, -108]
+  const opacity = (selector) =>
+    page.locator(selector).evaluate((el) => Number(getComputedStyle(el).opacity))
+  for (const step of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
+    await scroll(page, (start + 135 * step) / 900)
+    const y = (await crest.boundingBox()).y
+    assert.ok(Math.abs(y - positions[step]) <= 1, 'step ' + step + ' at ' + y)
+    assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
+    assert.ok(Math.abs((await opacity('.depth')) - [0, 0.15625, 0.5, 0.84375, 1][step]) < 0.01)
+    // The light under the wave is gone before the first current of Skills takes over.
+    if (step === 4) assert.ok((await opacity('.reflection')) < 0.01)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await page.evaluate(() => document.body.scrollHeight), 5390)
+  assert.equal(await page.locator('.undertow').isVisible(), false)
+})
+
+test('resizing in the middle of the dive preserves depth and selection', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  await page.evaluate(() => document.fonts.ready)
+  const marker = page.locator('.sea [aria-current="step"]')
+  const start = await reachLastWave(page)
+  const year = await marker.innerText()
+  await scroll(page, (start + 270) / 900)
+  const depth = () => Number(getComputedStyle(document.querySelector('.depth')).opacity)
+  assert.ok(Math.abs((await page.evaluate(depth)) - 0.5) < 0.01)
+  await page.setViewportSize({ width: 1240, height: 800 })
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('.measure').getBoundingClientRect().top + 80) <= 1,
+  )
+  // The scroll timeline catches up on the frame after the position is corrected.
+  await page.waitForFunction(
+    () => Math.abs(Number(getComputedStyle(document.querySelector('.depth')).opacity) - 0.5) < 0.01,
+  )
+  assert.equal(await marker.innerText(), year)
+})
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [899, 900],
+  [900, 900],
+  [1440, 900],
+  [1920, 1080],
+]) {
+  test('direct Skills navigation and dive distance at ' + width + 'px', async (t) => {
+    const page = await visit(t, '/#habilidades', {
+      viewport: { width, height },
+      reducedMotion: 'no-preference',
+    })
+    const atSkills = () =>
+      Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1
+    await page.waitForFunction(atSkills)
+    await page.reload()
+    await page.waitForFunction(atSkills)
+    assert.ok(await page.getByText('Frameworks', { exact: true }).isVisible())
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    const extra = await page
+      .locator('#proceso')
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
+    assert.ok(Math.abs(extra - height * 0.6) < 0.1)
+    await scroll(page, 0)
+    assert.equal((await page.locator('.home').boundingBox()).y, 0)
+  })
+}
+
+test('foam and stars share the same reversible viewport interval', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  await page.evaluate(() => document.fonts.ready)
+  for (const [id, selector, values] of [
+    ['proceso', '.foam', [1, 0.84375, 0.5, 0.15625, 0]],
+    ['contacto', '.summit .night', [0, 0.15625, 0.5, 0.84375, 1]],
+  ]) {
+    const edge = await page
+      .locator('#' + id)
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    for (const step of [0, 1, 2, 3, 4, 2, 0]) {
+      await scroll(page, (edge - 765 + step * 157.5) / 900)
+      const measureOpacity = selector === '.foam' || selector === '.summit .night'
+      const actual = await page.locator(selector).evaluate((el, opacity) => {
+        const style = getComputedStyle(el)
+        return opacity ? Number(style.opacity) : parseFloat(style.translate.split(' ')[1] ?? '0')
+      }, measureOpacity)
+      const tolerance = measureOpacity ? 0.01 : 1
+      assert.ok(
+        Math.abs(values[step] - actual) < tolerance,
+        selector + ' at step ' + step + ' measured ' + actual,
+      )
+    }
+  }
+})
+
+test('mobile landscapes move and reverse across the immersion', async (t) => {
+  const height = 689
+  const page = await visit(t, '/', {
+    viewport: { width: 502, height },
+    reducedMotion: 'no-preference',
+  })
+  await page.evaluate(() => document.fonts.ready)
+  const state = (selector) =>
+    page.locator(selector).evaluate((el) => getComputedStyle(el).transform)
+  const current = await state('.ocean .near')
+  assert.equal(await page.locator('.undertow').isVisible(), true)
+  await scroll(page, 0.6)
+  assert.notEqual(await state('.ocean .near'), current)
+  await scroll(page, 0.25)
+  assert.notEqual(await state('.ocean .near'), current)
+  await scroll(page, 0)
+  assert.equal(await state('.ocean .near'), current)
+  for (const [id, selector] of [['contacto', '.summit .stars']]) {
+    const edge = await page
+      .locator('#' + id)
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    await scroll(page, edge / height - 0.72)
+    const before = await state(selector)
+    await scroll(page, edge / height - 0.25)
+    assert.notEqual(await state(selector), before, selector)
+    if (id === 'contacto') {
+      const dusk = await page.locator('.dusk').boundingBox()
+      assert.ok(dusk.y + dusk.height >= (await page.locator('footer').boundingBox()).y)
+    }
+    await scroll(page, edge / height - 0.72)
+    assert.equal(await state(selector), before)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await state('.foreground'), 'none')
+  assert.equal(await page.locator('.crossing-wave').isVisible(), false)
+})
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 502, height: 689 },
+]) {
+  test('the phrase grows and uncovers the About title at ' + viewport.width, async (t) => {
+    const page = await visit(t, '/#enfoque', { viewport, reducedMotion: 'no-preference' })
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForFunction(() => Math.abs(window.scrollY - window.innerHeight) <= 1)
+    const phrase = page.locator('.approach h2')
+    const word = page.locator('.approach .ahead')
+    const title = page.locator('.about h2')
+    const opacity = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
+    const reading = await phrase.boundingBox()
+    assert.ok(reading.x >= 0 && reading.x + reading.width <= viewport.width)
+    assert.equal(await opacity(word), 0)
+    let last = reading
+    for (const position of [1.4, 1.8, 2.2, 2.6]) {
+      await scroll(page, position)
+      const box = await phrase.boundingBox()
+      assert.ok(box.width > last.width, 'grows at ' + position)
+      last = box
+    }
+    assert.ok(last.width > reading.width * 5)
+    // The word waits behind the letters, in the center of the screen.
+    assert.equal(await opacity(word), 1)
+    assert.ok(
+      await word.evaluate(
+        (el) =>
+          el.compareDocumentPosition(el.parentElement.querySelector('h2')) &
+          window.Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    )
+    await scroll(page, 3)
+    assert.equal(await phrase.isVisible(), false)
+    const centered = await word.boundingBox()
+    assert.ok(Math.abs(centered.x + centered.width / 2 - viewport.width / 2) < 2)
+    assert.ok(Math.abs(centered.y + centered.height / 2 - viewport.height / 2) < 2)
+    // Daylight swaps the word for the real title, so both must match.
+    const heading = await title.boundingBox()
+    assert.ok(Math.abs(heading.x - centered.x) < 1 && Math.abs(heading.y - centered.y) < 1)
+    assert.ok(Math.abs(heading.height - centered.height) < 1)
+    await scroll(page, 4)
+    assert.equal(await word.isVisible(), false)
+    assert.equal(await title.evaluate((el) => el.style.transform), 'translate(0px, 0px) scale(1)')
+    assert.ok(await page.locator('.portrait').isEnabled())
+    assert.equal(await opacity(page.locator('.portrait')), 1)
+    assert.equal(await opacity(page.locator('.bio p').first()), 1)
+    await scroll(page, 2.6)
+    assert.deepEqual(await phrase.boundingBox(), last)
+    await scroll(page, 1)
+    assert.deepEqual(await phrase.boundingBox(), reading)
+    await scroll(page, 0)
+    assert.ok(await page.locator('.home h1').isVisible())
+  })
+}
+
+test('waves keep moving at rest and stop with reduced motion', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  const shape = () => page.locator('.home .near path').getAttribute('d')
+  const first = await shape()
+  await page.waitForFunction(
+    (d) => document.querySelector('.home .near path').getAttribute('d') !== d,
+    first,
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForTimeout(100)
+  const still = await shape()
+  await page.waitForTimeout(300)
+  assert.equal(await shape(), still)
+})
+
+test('ridges separate by depth and rejoin when the scroll reverses', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  const spread = (scene) =>
+    page.locator(scene).evaluate((el) => {
+      const ridges = el.querySelectorAll('.ridge')
+      const y = (ridge) => new window.DOMMatrix(getComputedStyle(ridge).transform).m42
+      return y(ridges[ridges.length - 1]) - y(ridges[0])
+    })
+  assert.equal(await spread('.sierra'), 0)
+  await scroll(page, 0.6)
+  assert.ok((await spread('.sierra')) < -60)
+  await scroll(page, 0)
+  assert.equal(await spread('.sierra'), 0)
+
+  await scroll(page, 1.1)
+  assert.ok((await spread('.mountains')) > 60)
+})
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test('Skills travels sideways behind a pinned stage at ' + viewport.width, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    await page.evaluate(() => document.fonts.ready)
+    const [start, run] = await page
+      .locator('.toolkit')
+      .evaluate((el) => [
+        el.getBoundingClientRect().top + window.scrollY,
+        parseFloat(getComputedStyle(el, '::after').height),
+      ])
+    const at = (progress) => scroll(page, (start + run * progress) / viewport.height)
+    const left = (selector) =>
+      page.locator(selector).evaluate((el) => el.getBoundingClientRect().left)
+    const stations = page.locator('.toolkit li')
+    await at(0)
+    const origin = await left('.toolkit ul')
+    const titleTop = (await page.locator('.toolkit h2').boundingBox()).y
+    // The scroll reaches every station while the stage and the title hold still.
+    for (let i = 0; i < 4; i++) {
+      await at(0.03 + (0.61 * i) / 3)
+      assert.ok(Math.abs((await page.locator('.expedition').boundingBox()).y) < 1)
+      assert.ok(Math.abs((await page.locator('.toolkit h2').boundingBox()).y - titleTop) < 1)
+      // Inertia settles before the station is measured.
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll('.toolkit li')).every(
+          (el) => Math.abs(parseFloat(el.style.transform.slice('translateX('.length)) || 0) < 0.1,
+        ),
+      )
+      const box = await stations.nth(i).locator('h3').boundingBox()
+      assert.ok(box.x > -box.width / 2 && box.x < viewport.width / 2, `station ${i} at ${box.x}`)
+    }
+    assert.ok((await left('.toolkit ul')) < origin - viewport.width)
+
+    // The headland fills the screen, and the scene behind it stops painting before Contact enters.
+    await at(0.755)
+    const cover = await page.locator('.headland svg').last().boundingBox()
+    assert.ok(cover.x + cover.width * 0.45 <= 1 && cover.x + cover.width >= viewport.width)
+    const seabed = page.locator('.toolkit canvas')
+    assert.equal(await seabed.isVisible(), true)
+    await at(0.8)
+    await page.waitForFunction(() => document.querySelector('.toolkit.covered'))
+    assert.equal(await seabed.isVisible(), false)
+
+    await at(0)
+    assert.equal(await left('.toolkit ul'), origin)
+    await page.waitForFunction(() => !document.querySelector('.toolkit.covered'))
+    assert.equal(await seabed.isVisible(), true)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await page.locator('.headland').isVisible(), false)
+    for (const station of await stations.all())
+      assert.ok((await station.boundingBox()).x < viewport.width)
+  })
+}
+
+test('day breaks over the last ridge and night returns when the scroll reverses', async (t) => {
+  const page = await visit(t, '/#contacto', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  const atContact = () =>
+    Math.abs(document.querySelector('#contacto').getBoundingClientRect().top) < 1
+  await page.waitForFunction(atContact)
+  const start = await page.evaluate(() => window.scrollY)
+  const opacity = (selector) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).opacity))
+  // Average warmth of the ridges, as red minus blue.
+  const warmth = () =>
+    page.locator('.summit canvas').evaluate((el) => {
+      const { data } = el.getContext('2d').getImageData(0, el.height / 2, el.width, 40)
+      let sum = 0
+      for (let i = 0; i < data.length; i += 4) sum += data[i] - data[i + 2]
+      return sum / (data.length / 4)
+    })
+  const night = await warmth()
+  assert.ok((await opacity('.daybreak')) < 0.01)
+  await scroll(page, 99)
+  assert.ok((await opacity('.daybreak')) > 0.99)
+  assert.ok((await warmth()) > night + 25)
+  await page.locator('footer .primary').click({ trial: true })
+  await scroll(page, start / 900)
+  assert.ok((await opacity('.daybreak')) < 0.01)
+})
+
+test('scrolling thickens the foam, which settles with the swell', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  // The area between both edges of the polygon.
+  const foam = () =>
+    page
+      .locator('.home .near .spume')
+      .last()
+      .evaluate((el) => {
+        const points = Array.from(el.points)
+        return points.reduce((area, { x, y }, i) => {
+          const next = points[(i + 1) % points.length]
+          return area + (x * next.y - next.x * y) / 2
+        }, 0)
+      })
+  await page.waitForFunction(() => document.querySelector('.home .near .spume').points.length)
+  const calm = Math.abs(await foam())
+  await page.evaluate(async () => {
+    for (let i = 0; i < 20; i++) {
+      window.scrollBy({ top: 14, behavior: 'instant' })
+      await new Promise((resolve) => window.requestAnimationFrame(resolve))
+    }
+  })
+  const rough = Math.abs(await foam())
+  assert.ok(calm > 0 && rough > calm * 1.3, `${calm} ${rough}`)
+})
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test('a wave breaks over About and leaves Experience behind at ' + viewport.width, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    await page.evaluate(() => document.fonts.ready)
+    const [start, run] = await page
+      .locator('.crossing-wave')
+      .evaluate((el) => [
+        el.getBoundingClientRect().top + window.scrollY,
+        el.offsetHeight - window.innerHeight,
+      ])
+    // Share of the screen under water, sampled on a grid.
+    const water = async (progress) => {
+      await scroll(page, (start + run * progress) / viewport.height)
+      return page.locator('.crossing-wave canvas').evaluate((el) => {
+        const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height)
+        let wet = 0
+        let total = 0
+        for (let y = 4; y < el.height; y += 40)
+          for (let x = 4; x < el.width; x += 40) {
+            total++
+            if (data[(y * el.width + x) * 4 + 3] > 250) wet++
+          }
+        return wet / total
+      })
+    }
+    assert.equal(await water(0), 0)
+    const rising = await water(0.22)
+    assert.ok(rising > 0.1 && rising < 0.95, 'rising ' + rising)
+    // The cut between both sections happens while the water covers everything.
+    for (const progress of [0.36, 0.45, 0.55]) assert.equal(await water(progress), 1)
+    const leaving = await water(0.74)
+    assert.ok(leaving > 0.05 && leaving < 0.95, 'leaving ' + leaving)
+    assert.equal(await water(1), 0)
+    assert.ok(Math.abs((await page.locator('#proceso').boundingBox()).y) < 1)
+    assert.ok((await water(0.22)) > 0.1)
+    assert.equal(await water(0), 0)
+    await page
+      .locator('.about')
+      .getByRole('link', { name: /linkedin/i })
+      .click({ trial: true })
+  })
+}

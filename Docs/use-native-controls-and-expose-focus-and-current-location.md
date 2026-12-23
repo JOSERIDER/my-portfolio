@@ -66,7 +66,7 @@ Use links with destinations for navigation and buttons with explicit types for a
 - [`App.vue`](../src/App.vue).
 - [`SiteMenu.vue`](../src/components/layout/SiteMenu.vue).
 - [`ExperienceTrail.vue`](../src/components/sections/ExperienceTrail.vue).
-- [`MountainScene.vue`](../src/components/ui/MountainScene.vue).
+- [`IntroSection.vue`](../src/components/sections/IntroSection.vue).
 
 ## 🔗 Related agreements
 

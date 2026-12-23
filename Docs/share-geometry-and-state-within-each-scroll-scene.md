@@ -2,22 +2,30 @@
 
 ## 💡 Convention
 
-Keep the section and sticky stage references inside the scene. Expose scroll progress, the active stop index, and navigation to a stop through the scene slot.
+Keep each view timeline on its section. Time the elements of a pinned stage with `.on-pin`, and paint its landscape on a single canvas. Share the selected job between the description and year controls.
 
 ## 🏆 Benefits
 
 - Lets the scene markup change independently of its controls.
-- Keeps the trail, counter, and visible card in sync.
-- Centralizes the distance calculation and reduced-motion behavior.
+- Keeps the wave, controls, and visible job in sync.
+- Centralizes reduced-motion behavior.
+- Keeps text moving on the compositor while the landscape repaints.
+- Moves browsers without view timelines with the same keyframes.
 
 ## 👀 Examples
 
-### ✅ Good: Use state and navigation from the slot
+### ✅ Good: Share one source of state or progress
+
+#### Selected job
 
 ```vue
-<UiScrollScene v-slot="{ progress, stopIndex, scrollToStop }" :stops="stops" height="350svh">
-  <ExperienceTrail :progress="progress" :active="stopIndex" @select="scrollToStop" />
-</UiScrollScene>
+<ExperienceTrail v-model="selected" />
+```
+
+#### Progress of a pinned stage
+
+```vue
+<ul class="on-pin" :style="{ '--begin': route.begin, '--end': route.end }"></ul>
 ```
 
 ### ❌ Bad: Infer the scene structure from a section
@@ -31,9 +39,10 @@ const distance = section.offsetHeight - stage.clientHeight
 
 ## 🧐 Real world examples
 
-- [`UiScrollScene.vue`](../src/components/ui/UiScrollScene.vue).
-- [`useScrollProgress.ts`](../src/composables/useScrollProgress.ts).
+- [`ExperienceTrail.vue`](../src/components/sections/ExperienceTrail.vue).
+- [`main.css`](../src/assets/main.css).
 - [`ProcessSection.vue`](../src/components/sections/ProcessSection.vue).
+- [`SkillsSection.vue`](../src/components/sections/SkillsSection.vue).
 
 ## 🔗 Related agreements
 

@@ -2,11 +2,11 @@
 import { ref } from 'vue'
 import QuickOverview from './QuickOverview.vue'
 import { sections } from '@/data/portfolio'
-defineProps<{ opacity: number }>()
+
 const overview = ref<InstanceType<typeof QuickOverview>>()
 </script>
 <template>
-  <header class="site" :style="{ opacity }">
+  <header class="site">
     <button
       type="button"
       aria-label="Quick overview"
