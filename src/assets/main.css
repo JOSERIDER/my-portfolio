@@ -6,19 +6,12 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Inter Tight';
-  src: url('/fonts/InterTight-Variable-latin.woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
   font-family: 'Geist Mono';
   src: url('/fonts/GeistMono-Variable.woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @theme {
-  --font-display: 'Inter Tight', sans-serif;
   --font-mono: 'Geist Mono', monospace;
   --font-sans: Inter, sans-serif;
   --color-powder-blush: #ffa69e;
@@ -60,7 +53,7 @@
   @apply mx-auto w-full max-w-[1440px] px-gutter;
 }
 @utility heading {
-  @apply font-display font-medium uppercase tracking-[-.045em] leading-[.92] text-[clamp(32px,3.8vw,72px)];
+  @apply font-mono font-normal uppercase tracking-[-.045em] leading-[.92] text-[clamp(32px,3.8vw,72px)];
 }
 @utility caption {
   @apply uppercase text-[12px] leading-[1.45] tracking-[.02em];
@@ -103,6 +96,7 @@
   isolation: isolate;
   overflow: clip;
   --unit: 1svh;
+  --title-size: clamp(44px, 5vw, 132px);
   --smooth: cubic-bezier(0.333333, 0, 0.666667, 1);
   --slope: linear(0, 0.2, 0.5, 0.8, 1);
   view-timeline-name: --scene;
@@ -118,12 +112,15 @@
   background-clip: text;
   color: transparent;
 }
+.panel :is(h1, h2, h3:not(.caption), .ahead) {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+}
 .panel h2,
 .panel .ahead {
-  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.06em;
-  font-size: clamp(52px, 6.667vw, 176px);
+  font-size: var(--title-size);
 }
 .panel a:hover,
 .site button:hover {
@@ -151,10 +148,6 @@
   .micro {
     font-size: 11px;
   }
-  .panel h2,
-  .panel .ahead {
-    font-size: clamp(42px, 12vw, 72px);
-  }
 }
 
 /* A pinned panel holds its stage while the scroll advances. Elements with .on-pin play
@@ -175,6 +168,7 @@
 @media (width < 900px) {
   .panel {
     --unit: 0.5svh;
+    --title-size: clamp(30px, 9.6vw, 72px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

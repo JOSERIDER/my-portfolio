@@ -25,7 +25,7 @@ Keep each view timeline on its section. Time the elements of a pinned stage with
 #### Progress of a pinned stage
 
 ```vue
-<ul class="on-pin" :style="{ '--begin': route.begin, '--end': route.end }"></ul>
+<div class="on-pin" :style="{ '--begin': 0.2, '--end': 0.6 }"></div>
 ```
 
 ### ❌ Bad: Infer the scene structure from a section

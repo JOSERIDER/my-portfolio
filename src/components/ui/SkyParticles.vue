@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-const props = defineProps<{ scene: 'home' | 'dawn' | 'skills' | 'contact' }>()
+const props = defineProps<{ scene: 'home' | 'dawn' | 'contact' }>()
 // Figma tile origins in the desktop frame, followed by the exported star pattern.
 const tiles = {
   home: [
@@ -18,23 +18,6 @@ const tiles = {
     [717, 9, 13],
     [490, 25, 12],
     [270, 16, 14],
-  ],
-  skills: [
-    [1230, 940.58, 15],
-    [1110, 920.57, 16],
-    [898, 922.41, 17],
-    [685, 914.59, 15],
-    [455, 909.99, 17],
-    [245, 920.11, 16],
-    [24, 913.44, 15],
-    [558, 886.3, 17],
-    [570, 856.4, 16],
-    [1212, 830.64, 17],
-    [981, 829.95, 15],
-    [775, 829.72, 16],
-    [542, 833.63, 15],
-    [298, 829.26, 17],
-    [56, 830.64, 16],
   ],
   contact: [
     [1230, 546, 18],
@@ -62,7 +45,7 @@ const assets = import.meta.glob<string>('@/assets/contours/starlight*.svg', {
 })
 const field = patterns[props.scene].map(([x, y, id]) => ({
   left: (x / 1440) * 100 + '%',
-  top: (y / (props.scene === 'skills' ? 950 : 900)) * 100 + '%',
+  top: (y / 900) * 100 + '%',
   src: assets['/src/assets/contours/starlight' + id + '.svg'],
 }))
 const sky = useTemplateRef('sky')
@@ -121,7 +104,7 @@ let disableRepulsion: (() => void) | undefined
 
 onMounted(() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (props.scene === 'skills' || props.scene === 'dawn') return
+  if (props.scene === 'dawn') return
   if (props.scene === 'home' && sky.value)
     disableRepulsion = enableRepulsion(sky.value, reducedMotion)
   starTimer = window.setInterval(() => {

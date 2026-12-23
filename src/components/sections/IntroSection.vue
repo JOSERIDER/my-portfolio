@@ -53,10 +53,8 @@ h1 {
   position: absolute;
   left: 3.125%;
   top: 14.44%;
-  font-size: min(14.013vw, 22.42svh);
-  font-weight: 500;
+  font-size: min(11.4vw, 18.3svh);
   line-height: 1.04;
-  letter-spacing: -0.075em;
   padding-right: 0.05em;
 }
 .sierra {
@@ -183,7 +181,7 @@ a span {
 }
 @media (width<900px) {
   h1 {
-    font-size: min(28vw, 15svh);
+    font-size: min(23vw, 15svh);
     left: 4%;
     line-height: 0.96;
   }

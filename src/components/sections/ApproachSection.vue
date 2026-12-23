@@ -69,9 +69,8 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
   left: 2.33%;
   text-align: center;
   text-transform: uppercase;
-  font-size: 4vw;
+  font-size: 3.6vw;
   line-height: 1.08;
-  letter-spacing: -0.0775em;
   --signature: linear-gradient(90deg, #ffa69e, #faf3dd, #b8f2e6, #aed9e0, #929aa2, #979fa6);
 }
 @media (width<900px) {
@@ -83,7 +82,6 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
     top: 20%;
     width: 90%;
     font-size: min(8.2vw, 6.3svh);
-    letter-spacing: -0.06em;
     text-wrap: balance;
   }
   .mountains {

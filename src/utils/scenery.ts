@@ -1,4 +1,4 @@
-import { readContours, readOutline, swellAt } from './contour'
+import { readContours, readOutline } from './contour'
 
 export interface Shape {
   /** Anchor and control points of the crest, as alternating x and y values. */
@@ -79,26 +79,8 @@ export function lightShape(context: CanvasRenderingContext2D, shape: Shape, colo
   return gradient
 }
 
-/** Trace the living surface of a wave down to a depth, in units of the artwork. */
-export function traceSwell(
-  context: CanvasRenderingContext2D,
-  { crest, width }: Shape,
-  phase: number,
-  height: number,
-  depth: number,
-) {
-  const y = (i: number) => crest[i + 1]! + swellAt(crest[i]!, phase, height)
-  context.beginPath()
-  context.moveTo(crest[0]!, y(0))
-  for (let i = 2; i < crest.length; i += 6)
-    context.bezierCurveTo(crest[i]!, y(i), crest[i + 2]!, y(i + 2), crest[i + 4]!, y(i + 4))
-  context.lineTo(width, depth)
-  context.lineTo(0, depth)
-  context.closePath()
-}
-
 /** Paint a texture once so that scenes can stretch it instead of rebuilding its gradients. */
-export function createTexture(
+function createTexture(
   width: number,
   height: number,
   paint: (context: CanvasRenderingContext2D) => void,

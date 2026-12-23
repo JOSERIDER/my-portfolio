@@ -192,10 +192,9 @@ async function submit() {
   align-content: start;
 }
 .contact h2 {
-  font-size: clamp(72px, 7.5vw, 160px);
+  font-size: clamp(60px, 7vw, 150px);
   width: fit-content;
   padding-right: 0.05em;
-  letter-spacing: -0.08em;
 }
 .invitation p,
 .options {
@@ -276,7 +275,7 @@ textarea {
     margin-top: 12svh;
   }
   .contact h2 {
-    font-size: clamp(56px, 17vw, 90px);
+    font-size: clamp(44px, 14vw, 90px);
   }
   .invitation {
     gap: 16px;

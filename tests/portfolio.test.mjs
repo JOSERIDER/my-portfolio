@@ -525,8 +525,8 @@ test('mobile landscapes move and reverse across the immersion', async (t) => {
     await scroll(page, edge / height - 0.25)
     assert.notEqual(await state(selector), before, selector)
     if (id === 'contacto') {
-      const dusk = await page.locator('.dusk').boundingBox()
-      assert.ok(dusk.y + dusk.height >= (await page.locator('footer').boundingBox()).y)
+      const stage = await page.locator('.expedition').boundingBox()
+      assert.ok(stage.y + stage.height >= (await page.locator('footer').boundingBox()).y)
     }
     await scroll(page, edge / height - 0.72)
     assert.equal(await state(selector), before)
@@ -632,58 +632,97 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test('Skills travels sideways behind a pinned stage at ' + viewport.width, async (t) => {
-    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+  test('a wave replaces each group of skills at ' + viewport.width, async (t) => {
+    const page = await visit(t, '/#habilidades', { viewport, reducedMotion: 'no-preference' })
     await page.evaluate(() => document.fonts.ready)
     const [start, run] = await page
       .locator('.toolkit')
       .evaluate((el) => [
         el.getBoundingClientRect().top + window.scrollY,
-        parseFloat(getComputedStyle(el, '::after').height),
+        el.offsetHeight - window.innerHeight,
       ])
     const at = (progress) => scroll(page, (start + run * progress) / viewport.height)
-    const left = (selector) =>
-      page.locator(selector).evaluate((el) => el.getBoundingClientRect().left)
-    const stations = page.locator('.toolkit li')
-    await at(0)
-    const origin = await left('.toolkit ul')
-    const titleTop = (await page.locator('.toolkit h2').boundingBox()).y
-    // The scroll reaches every station while the stage and the title hold still.
-    for (let i = 0; i < 4; i++) {
-      await at(0.03 + (0.61 * i) / 3)
-      assert.ok(Math.abs((await page.locator('.expedition').boundingBox()).y) < 1)
-      assert.ok(Math.abs((await page.locator('.toolkit h2').boundingBox()).y - titleTop) < 1)
-      // Inertia settles before the station is measured.
-      await page.waitForFunction(() =>
-        Array.from(document.querySelectorAll('.toolkit li')).every(
-          (el) => Math.abs(parseFloat(el.style.transform.slice('translateX('.length)) || 0) < 0.1,
-        ),
-      )
-      const box = await stations.nth(i).locator('h3').boundingBox()
-      assert.ok(box.x > -box.width / 2 && box.x < viewport.width / 2, `station ${i} at ${box.x}`)
+    const groups = page.locator('.groups > li')
+    const opacity = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
+    // Share of bright pixels in each half of the screen, below the titles.
+    const relief = async () => {
+      const image = await page.screenshot({
+        clip: {
+          x: 0,
+          y: viewport.height * 0.3,
+          width: viewport.width,
+          height: viewport.height * 0.65,
+        },
+      })
+      return page.evaluate(async (source) => {
+        const picture = new window.Image()
+        picture.src = 'data:image/png;base64,' + source
+        await picture.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = picture.width
+        canvas.height = picture.height
+        const context = canvas.getContext('2d')
+        context.drawImage(picture, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        const halves = [0, 0]
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i] > 170) halves[(i / 4) % canvas.width < canvas.width / 2 ? 0 : 1]++
+        return halves.map((count) => count / (data.length / 8))
+      }, image.toString('base64'))
     }
-    assert.ok((await left('.toolkit ul')) < origin - viewport.width)
 
-    // The headland fills the screen, and the scene behind it stops painting before Contact enters.
-    await at(0.755)
-    const cover = await page.locator('.headland svg').last().boundingBox()
-    assert.ok(cover.x + cover.width * 0.45 <= 1 && cover.x + cover.width >= viewport.width)
-    const seabed = page.locator('.toolkit canvas')
-    assert.equal(await seabed.isVisible(), true)
-    await at(0.8)
-    await page.waitForFunction(() => document.querySelector('.toolkit.covered'))
-    assert.equal(await seabed.isVisible(), false)
-
+    for (let i = 0; i < 4; i++) {
+      await at(((i + 0.25) * 55) / 300)
+      assert.ok(Math.abs((await page.locator('.expedition').boundingBox()).y) < 1)
+      await page.waitForFunction(
+        (i) =>
+          Array.from(document.querySelectorAll('.groups > li')).every(
+            (el, j) => getComputedStyle(el).opacity === (i === j ? '1' : '0'),
+          ),
+        i,
+      )
+      // The first group waits for the shaders and the words. A sea without words has no
+      // bright pixels, and a single short word on a phone covers about 1% of each half.
+      let [left, right] = await relief()
+      for (let tries = 0; tries < 20 && right < 0.008; tries++) {
+        await page.waitForTimeout(100)
+        ;[left, right] = await relief()
+      }
+      assert.ok(left > 0.008 && right > 0.008, 'group ' + i + ': ' + left + ' and ' + right)
+    }
+    // The sea is dark again when Contact reaches the top.
+    await at(1)
+    assert.equal(await opacity(page.locator('.toolkit h2')), 0)
     await at(0)
-    assert.equal(await left('.toolkit ul'), origin)
-    await page.waitForFunction(() => !document.querySelector('.toolkit.covered'))
-    assert.equal(await seabed.isVisible(), true)
+    assert.equal(await opacity(groups.first()), 1)
+    assert.equal(await opacity(page.locator('.toolkit h2')), 1)
+
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    assert.equal(await page.locator('.headland').isVisible(), false)
-    for (const station of await stations.all())
-      assert.ok((await station.boundingBox()).x < viewport.width)
+    assert.equal(await page.locator('.relief').isVisible(), false)
+    for (const group of await groups.all()) {
+      assert.equal(await opacity(group), 1)
+      const names = await group.locator('.names').boundingBox()
+      assert.ok(names.width > 40 && names.x + names.width <= viewport.width)
+    }
   })
 }
+
+test('Skills is a static list when the browser has no WebGL', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const original = window.HTMLCanvasElement.prototype.getContext
+    window.HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      return type === 'webgl2' ? null : original.call(this, type, ...rest)
+    }
+  })
+  await page.reload()
+  await page.locator('.toolkit.plain').waitFor()
+  assert.equal(await page.locator('.relief').count(), 0)
+  await page.locator('.toolkit').scrollIntoViewIfNeeded()
+  for (const names of await page.locator('.names').all())
+    assert.ok((await names.boundingBox()).height > 14)
+  assert.ok(await page.getByText('Angular / Vue.js / Nuxt').isVisible())
+})
 
 test('day breaks over the last ridge and night returns when the scroll reverses', async (t) => {
   const page = await visit(t, '/#contacto', {

@@ -17,13 +17,29 @@ export interface CanvasScene extends Swell {
 const maxDensity = 1.5
 const maxPixels = 3_200_000
 
-// Paint a whole landscape on one surface. The scroll position comes from cached document
-// coordinates, so a frame never reads the layout.
+/** Paint a whole landscape on one 2D surface, in the coordinates of its stage. */
 export function useCanvasScene(
   canvas: Readonly<Ref<HTMLCanvasElement | null>>,
   paint: (context: CanvasRenderingContext2D, scene: CanvasScene) => void,
 ) {
   let context: CanvasRenderingContext2D | null = null
+  usePinnedCanvas(canvas, (scene, density, offset) => {
+    context ??= canvas.value!.getContext('2d')
+    if (!context) return
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.clearRect(0, 0, context.canvas.width, context.canvas.height)
+    context.setTransform(density, 0, 0, density, 0, -offset * density)
+    context.globalAlpha = 1
+    paint(context, scene)
+  })
+}
+
+// Size a canvas and follow its pinned panel. The scroll position comes from cached document
+// coordinates, so a frame never reads the layout.
+export function usePinnedCanvas(
+  canvas: Readonly<Ref<HTMLCanvasElement | null>>,
+  paint: (scene: CanvasScene, density: number, offset: number) => void,
+) {
   let last: Swell | undefined
   let density = 1
   let offset = 0
@@ -34,21 +50,20 @@ export function useCanvasScene(
 
   function draw(swell: Swell) {
     last = swell
-    if (!context || !width) return
+    if (!width) return
     const top = start - window.scrollY
-    context.setTransform(1, 0, 0, 1, 0, 0)
-    context.clearRect(0, 0, context.canvas.width, context.canvas.height)
-    // Scenes draw in stage coordinates.
-    context.setTransform(density, 0, 0, density, 0, -offset * density)
-    context.globalAlpha = 1
-    paint(context, {
-      ...swell,
-      width,
-      height,
-      viewport: window.innerHeight,
-      pin: clamp(-top / run),
-      top,
-    })
+    paint(
+      {
+        ...swell,
+        width,
+        height,
+        viewport: window.innerHeight,
+        pin: clamp(-top / run),
+        top,
+      },
+      density,
+      offset,
+    )
   }
 
   function measure() {
@@ -82,11 +97,16 @@ export function useCanvasScene(
   onMounted(() => {
     const element = canvas.value
     if (!element) return
-    context = element.getContext('2d')
     observer.observe(element)
     // Content above the panel can move it without changing its size.
     observer.observe(document.documentElement)
     measure()
   })
   onUnmounted(() => observer.disconnect())
+  return {
+    /** Repaint now, for example when an asset is ready. */
+    refresh: () => {
+      if (last) draw(last)
+    },
+  }
 }

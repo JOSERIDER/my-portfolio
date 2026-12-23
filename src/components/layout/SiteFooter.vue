@@ -65,8 +65,8 @@ import { legalLinks, sections } from '@/data/portfolio'
 /* Night holds while Contact arrives. The rest of the scroll brings the day over the ridge. */
 @media (prefers-reduced-motion: no-preference) {
   .summit {
-    /* Slide in while the headland still covers the end of Skills. */
-    margin-top: -90svh;
+    /* Rise in front of Skills, whose line waits for these mountains. */
+    margin-top: -100svh;
     overflow-anchor: none;
   }
   .summit::after {

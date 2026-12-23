@@ -203,11 +203,9 @@ article {
 h3 {
   font-size: 4.17vw;
   line-height: 1;
-  font-weight: 500;
-  letter-spacing: -0.05em;
 }
 h3.long {
-  font-size: 3.4vw;
+  font-size: 3.1vw;
 }
 article p:last-child {
   font-size: clamp(16px, 1.46vw, 30px);
@@ -235,7 +233,7 @@ article p:last-child {
     font-size: clamp(34px, 8vw, 48px);
   }
   h3.long {
-    font-size: clamp(26px, 6.8vw, 43px);
+    font-size: clamp(20px, 6.4vw, 43px);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (width < 900px) {
@@ -270,7 +268,7 @@ article p:last-child {
     font-size: min(4.17vw, 6svh);
   }
   .job h3.long {
-    font-size: min(3.4vw, 5svh);
+    font-size: min(3.1vw, 5svh);
   }
   .job article {
     font-size: clamp(16px, 2.4svh, 26px);

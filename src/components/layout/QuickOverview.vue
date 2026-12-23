@@ -44,9 +44,7 @@ defineExpose({ show })
           </svg>
         </button>
       </div>
-      <h2
-        class="font-display text-[clamp(40px,11vw,54px)] font-medium tracking-[-.055em] leading-none"
-      >
+      <h2 class="font-mono text-[clamp(40px,11vw,54px)] tracking-[-.05em] leading-none">
         José Alvarez
       </h2>
       <p class="mt-1 font-sans text-xl text-powder-blush">{{ profile.role }}</p>
