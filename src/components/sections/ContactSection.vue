@@ -216,9 +216,9 @@ async function submit() {
   letter-spacing: -0.05em;
   font-weight: 500;
   text-align: left;
-}
-.options button:hover {
-  text-decoration: underline;
+  /* Reach 44px on narrow screens without moving the text. */
+  padding-block: 4px;
+  margin-block: -4px;
 }
 .floating-form {
   margin: auto;
@@ -262,8 +262,13 @@ textarea {
   height: 46px;
   padding-inline: 22px 8px;
 }
-.send:hover {
-  background: var(--color-vanilla-cream);
+@media (hover: hover) and (pointer: fine) {
+  .options button:hover {
+    text-decoration: underline;
+  }
+  .send:hover {
+    background: var(--color-vanilla-cream);
+  }
 }
 .status {
   flex: 1 1 160px;

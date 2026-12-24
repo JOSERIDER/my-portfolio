@@ -173,7 +173,7 @@ const job = computed(() => experience[selected.value]!)
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr 45.4%;
-  padding: 6.32vw var(--spacing-gutter) 0;
+  padding: max(6.32vw, var(--bar) + 24px) var(--spacing-gutter) 0;
 }
 .hint {
   margin-top: 2.4vw;
@@ -210,7 +210,7 @@ article p:last-child {
   }
   .copy {
     display: block;
-    padding-top: 34px;
+    padding-top: calc(var(--bar) + 20px);
   }
   .job {
     margin-top: 34px;
@@ -235,7 +235,7 @@ article p:last-child {
     padding-bottom: max(265px, 42svh);
   }
   .copy {
-    padding-top: clamp(16px, 4svh, 34px);
+    padding-top: calc(var(--bar) + clamp(8px, 2svh, 20px));
   }
   .job {
     margin-top: 20px;
@@ -255,7 +255,7 @@ article p:last-child {
 }
 @media (width >= 900px) and (min-aspect-ratio: 17/10) and (prefers-reduced-motion: no-preference) {
   .copy {
-    padding-top: 5svh;
+    padding-top: max(5svh, var(--bar) + 16px);
   }
   .job h3 {
     font-size: min(4.17vw, 6svh);

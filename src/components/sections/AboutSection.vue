@@ -107,7 +107,7 @@ async function toggle() {
   gap: 9.18vw;
   align-items: start;
   min-height: 65.97vw;
-  padding: 5.49vw var(--spacing-gutter) 6.6vw;
+  padding: max(5.49vw, var(--bar) + 12px) var(--spacing-gutter) 6.6vw;
   /* The daylight keeps its place when See more makes the section taller. */
   --day: min(65.97vw, 100%);
   background: linear-gradient(var(--sand), #faf6ee calc(var(--day) / 2), var(--foam) var(--day));
@@ -312,7 +312,7 @@ b {
     display: flex;
     flex-direction: column;
     gap: 30px;
-    padding-block: 46px 62px;
+    padding-block: calc(var(--bar) + 20px) 62px;
     --day: min(1000px, 100%);
   }
   .portrait {

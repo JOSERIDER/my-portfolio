@@ -24,8 +24,11 @@ const screens = computed(() =>
 async function show(index: number) {
   selected.value = index
   await nextTick()
-  if (panel.value?.open) title.value?.focus({ preventScroll: true })
-  else panel.value?.showModal()
+  if (panel.value?.open) {
+    title.value?.focus({ preventScroll: true })
+    // The sheet stays in place, so a short fade tells that the project changed.
+    content.value?.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' })
+  } else panel.value?.showModal()
   content.value?.scrollTo({ top: 0, behavior: 'instant' })
 }
 const close = () => panel.value?.close()

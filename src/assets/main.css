@@ -103,6 +103,8 @@
     var(--ocean)
   );
   --rule: #50514e;
+  /* Height of the fixed menu. Sections start their content below it. */
+  --bar: 56px;
 }
 .panel {
   position: relative;
@@ -174,10 +176,13 @@
   line-height: 1;
   font-size: var(--title-size);
 }
-.panel a:hover,
-.site button:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+/* A tap leaves :hover on, so only a pointer that can hover gets it. */
+@media (hover: hover) and (pointer: fine) {
+  .panel a:hover,
+  .site :is(a, button):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 /* Cut the lower edge of a picture along the curve of the shoreline. A mask or a
    drawing on top would let the straight edge of the picture show at fractional positions. */
@@ -254,6 +259,7 @@
 @media (width<900px) {
   :root {
     --spacing-gutter: clamp(22px, 5.64vw, 44px);
+    --bar: 52px;
   }
   .micro {
     font-size: 11px;

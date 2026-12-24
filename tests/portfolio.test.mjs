@@ -99,7 +99,7 @@ test('the splash unwinds its frame and fades into Home', async (t) => {
   })
   await splash.waitFor({ state: 'detached' })
   assert.equal(await page.evaluate(() => window.scrollY), 0)
-  await page.getByRole('button', { name: 'Quick overview' }).click({ trial: true })
+  await page.locator('.site').getByRole('button', { name: 'Quick overview' }).click({ trial: true })
 })
 
 test('the splash greets once per session and leaves section links and reduced motion alone', async (t) => {
@@ -152,11 +152,12 @@ for (const width of [390, 1440]) {
 
   test(`quick overview preserves the section and restores menu focus at ${width}px`, async (t) => {
     const page = await visit(t, '/', { viewport: { width, height: 640 } })
-    const menu = page.getByRole('button', { name: 'Quick overview' })
+    const openers = page.getByRole('button', { name: 'Quick overview' })
+    const menu = page.locator('.site').getByRole('button', { name: 'Quick overview' })
     const panel = page.getByRole('dialog', { name: 'Quick overview' })
     const position = await page.evaluate(() => window.scrollY)
     assert.equal(await page.locator('.about a[download]').getAttribute('href'), '/cv.pdf')
-    await page.getByRole('button', { name: /quick overview/i }).click()
+    await menu.click()
     await panel.locator('button:focus').waitFor()
     assert.equal(await panel.locator('ol li').count(), 5)
     assert.match(await panel.locator('ol li').first().innerText(), /NextPort.AI\s+2025 – Now/)
@@ -170,16 +171,23 @@ for (const width of [390, 1440]) {
     await panel.waitFor({ state: 'hidden' })
     assert.ok(await menu.evaluate((el) => el === document.activeElement))
     assert.equal(await page.evaluate(() => window.scrollY), position)
-    await page.getByRole('button', { name: /quick overview/i }).click()
+    // Home opens the same panel and gets the focus back.
+    assert.equal(await openers.count(), 2)
+    const home = page.locator('.home').getByRole('button', { name: 'Quick overview' })
+    await home.click()
     await panel.getByRole('button', { name: 'Close overview' }).click()
     await panel.waitFor({ state: 'hidden' })
+    assert.ok(await home.evaluate((el) => el === document.activeElement))
   })
 
   test(`native anchors and reduced motion at ${width}px`, async (t) => {
     const page = await visit(t, '/', { viewport })
     assert.equal(await page.locator('.panel:not([inert])').count(), 6)
     for (const id of ['enfoque', 'sobre-mi', 'proceso', 'proyectos', 'contacto']) {
-      await page.locator(`.home a[href="#${id}"]`).click()
+      const menu = id === 'enfoque' ? '.home' : '.site'
+      // On narrow screens the bar leaves About out, so its link is only on Home.
+      if (id === 'sobre-mi') await scroll(page, 0)
+      await page.locator(`${menu} a[href="#${id}"]`).click()
       await page.waitForURL('**/#' + id)
       const target = page.locator('#' + id)
       const box = await target.boundingBox()
@@ -192,6 +200,65 @@ for (const width of [390, 1440]) {
     await page.locator('.bar a[href="#inicio"]').click()
     assert.equal(await page.evaluate(() => window.scrollY), 0)
   })
+
+  test(`Home introduces the profile and leads to the CV at ${width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport })
+    const foot = page.locator('.home .foot')
+    assert.match(await foot.innerText(), /Frontend Engineer\s+Angular & Vue · 5\+ years/)
+    const cv = foot.getByRole('link', { name: 'Download CV' })
+    assert.equal(await cv.getAttribute('href'), '/cv.pdf')
+    const box = await foot.boundingBox()
+    const title = await page.locator('.home h1').boundingBox()
+    assert.ok(box.y > title.y + title.height && box.y + box.height <= viewport.height)
+    await foot.getByRole('link', { name: 'View experience' }).click()
+    await page.waitForURL('**/#proceso')
+    assert.ok(Math.abs((await page.locator('#proceso').boundingBox()).y) < 2)
+  })
+
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    test(`the menu stays on screen after Home at ${width}px with motion ${reducedMotion}`, async (t) => {
+      const page = await visit(t, '/', { viewport, reducedMotion })
+      const site = page.locator('.site')
+      const cv = site.getByRole('link', { name: 'Download CV' })
+      const compact = () => site.evaluate((el) => el.classList.contains('compact'))
+      assert.equal(await compact(), false)
+      assert.equal(await cv.count(), 0)
+      for (const [id, label, title] of [
+        ['proceso', /Experience|Work/, '#career-title'],
+        ['proyectos', 'Projects', '#projects-title'],
+        ['contacto', 'Contact', '.contact h2'],
+      ]) {
+        await site.getByRole('link', { name: label }).click()
+        await page.waitForURL('**/#' + id)
+        await page.waitForFunction(
+          (id) =>
+            document.querySelector('.site [aria-current="location"]')?.getAttribute('href') ===
+              '#' + id &&
+            document
+              .querySelector('.site')
+              .getAnimations()
+              .every((a) => a.playState === 'finished'),
+          id,
+        )
+        const bar = await site.boundingBox()
+        assert.equal(bar.y, 0)
+        assert.ok((await page.locator(title).boundingBox()).y >= bar.height, title)
+        assert.ok(await site.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        assert.equal(await cv.getAttribute('href'), '/cv.pdf')
+        await cv.click({ trial: true })
+      }
+      // The overview opens from any section and returns to it.
+      const position = await page.evaluate(() => window.scrollY)
+      await site.getByRole('button', { name: 'Quick overview' }).click()
+      await page.getByRole('dialog', { name: 'Quick overview' }).waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog', { name: 'Quick overview' }).waitFor({ state: 'hidden' })
+      assert.equal(await page.evaluate(() => window.scrollY), position)
+      await scroll(page, 0)
+      assert.equal(await compact(), false)
+      assert.equal(await site.locator('[aria-current]').count(), 0)
+    })
+  }
 
   test(`the wave follows each career selection at ${width}px`, async (t) => {
     const page = await visit(t, '/#proceso', { viewport, reducedMotion: 'no-preference' })
@@ -812,6 +879,47 @@ for (const viewport of [
     }
   })
 }
+
+test('the menu bar slides both ways and turns around halfway', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  const site = page.locator('.site')
+  const settle = () => site.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const rest = (await site.boundingBox()).y
+  assert.ok(Math.abs(rest - 0.035 * page.viewportSize().height) < 1, 'Home menu at ' + rest)
+  // The bar takes over above the screen, without a slide.
+  await scroll(page, 0.15)
+  assert.equal(await site.evaluate((el) => el.getAnimations().length), 0)
+  assert.equal((await site.boundingBox()).y, -56)
+  // Hold the running slide at a moment and read where the bar is.
+  const hold = (time) =>
+    site.evaluate((el, time) => {
+      const [slide] = el.getAnimations()
+      slide.pause()
+      slide.currentTime = time
+      return el.getBoundingClientRect().y
+    }, time)
+  await scroll(page, 0.3)
+  await settle()
+  assert.equal((await site.boundingBox()).y, 0)
+  await scroll(page, 0.15)
+  const leaving = await hold(40)
+  assert.ok(leaving < 0 && leaving > -56, 'leaving at ' + leaving)
+  await scroll(page, 0.3)
+  assert.ok(Math.abs((await hold(0)) - leaving) < 1)
+  await site.evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+  await scroll(page, 0.15)
+  await settle()
+  assert.equal((await site.boundingBox()).y, -56)
+  // The keyboard never lands on a hidden bar.
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  assert.ok(await site.evaluate((el) => el.contains(document.activeElement)))
+  await settle()
+  assert.equal((await site.boundingBox()).y, 0)
+  await page.evaluate(() => document.activeElement.blur())
+  await scroll(page, 0)
+  assert.equal((await site.boundingBox()).y, rest)
+})
 
 test('Next project visits every project and returns to the first', async (t) => {
   const page = await visit(t, '/#proyectos', { reducedMotion: 'no-preference' })

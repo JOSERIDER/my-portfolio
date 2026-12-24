@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import OpeningSequence from '@/components/sections/OpeningSequence.vue'
 import ProcessSection from '@/components/sections/ProcessSection.vue'
 import ProjectsSection from '@/components/sections/ProjectsSection.vue'
 import WaveCrossing from '@/components/sections/WaveCrossing.vue'
+import SiteMenu from '@/components/layout/SiteMenu.vue'
 import SplashScreen from '@/components/layout/SplashScreen.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import { useParallax } from '@/composables/useParallax'
 
+const menu = useTemplateRef('menu')
 useParallax()
 </script>
 <template>
@@ -17,8 +20,9 @@ useParallax()
   >
     Skip to content
   </a>
+  <SiteMenu ref="menu" />
   <main id="main" tabindex="-1">
-    <OpeningSequence />
+    <OpeningSequence @overview="menu?.showOverview()" />
     <WaveCrossing />
     <div class="ocean-journey">
       <ProcessSection id="proceso" />

@@ -5,6 +5,7 @@ import ApproachSection from './ApproachSection.vue'
 import AboutSection from './AboutSection.vue'
 import { useOpening } from '@/composables/useOpening'
 
+defineEmits<{ overview: [] }>()
 const opening = useTemplateRef('opening')
 useOpening(opening)
 </script>
@@ -13,7 +14,7 @@ useOpening(opening)
     <div id="enfoque" class="reading-anchor"></div>
     <div id="sobre-mi" class="portrait-anchor"></div>
     <div class="stage">
-      <IntroSection />
+      <IntroSection @overview="$emit('overview')" />
       <ApproachSection />
       <AboutSection />
     </div>

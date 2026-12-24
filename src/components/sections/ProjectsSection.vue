@@ -66,7 +66,7 @@ const swells = [
 .projects {
   --columns: 3;
   min-height: max(710px, 65.97vw);
-  padding: 6.4vw var(--spacing-gutter) 15.7vw;
+  padding: max(6.4vw, var(--bar) + 24px) var(--spacing-gutter) 15.7vw;
   color: #faf6ee;
   /* Start where the dive of Experience ends, and finish in the night of Contact. */
   background: linear-gradient(var(--deep), #073647 44%, #061d29 77%, var(--color-surface));
@@ -139,6 +139,8 @@ h3 {
 }
 button {
   text-align: left;
+  /* Keep the focused project clear of the fixed menu. */
+  scroll-margin-top: calc(var(--bar) + 24px);
 }
 /* The whole card opens the project. */
 button::after {
@@ -186,7 +188,7 @@ article:has(button:focus-visible) .crest {
 @media (width<900px) {
   .projects {
     --columns: 1;
-    padding-block: 64px 150px;
+    padding-block: calc(var(--bar) + 24px) 150px;
   }
   .swell {
     inset: 130px -60% auto 0;

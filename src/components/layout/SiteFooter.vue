@@ -158,7 +158,10 @@ a {
   }
   .bar {
     gap: 6px 12px;
-    font-size: 10px;
+    font-size: 12px;
+  }
+  .bar a {
+    padding-block: 14px;
   }
 }
 </style>

@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import SiteMenu from '@/components/layout/SiteMenu.vue'
 import SkyParticles from '@/components/ui/SkyParticles.vue'
 import LivingWave from '@/components/ui/LivingWave.vue'
 import RidgeLayers from '@/components/ui/RidgeLayers.vue'
-import { profile } from '@/data/portfolio'
+import UiCvLink from '@/components/ui/UiCvLink.vue'
+import { cvUrl, profile } from '@/data/portfolio'
 import sierra from '@/assets/contours/sierraLastLight.svg?raw'
 import horizon from '@/assets/contours/horizon.svg?raw'
 import firstCurrent from '@/assets/contours/firstCurrent.svg?raw'
 import nearCurrent from '@/assets/contours/nearCurrent.svg?raw'
 import foreshore from '@/assets/contours/foreshore.svg?raw'
+
+defineEmits<{ overview: [] }>()
+
+const stack = profile.technologies.slice(0, 2).join(' & ')
 
 // Links jump to their section. This one plays the first scene, unless the keyboard follows it.
 function explore(event: MouseEvent) {
@@ -21,7 +25,6 @@ function explore(event: MouseEvent) {
 <template>
   <section class="panel home" aria-label="Home">
     <SkyParticles scene="home" />
-    <SiteMenu />
     <h1 class="signature">
       José
       <br />
@@ -44,8 +47,18 @@ function explore(event: MouseEvent) {
       </div>
     </div>
     <div class="foot">
-      <p>{{ profile.role }}, trail runner &amp; surfer</p>
-      <a href="#enfoque" class="micro" @click.exact="explore">
+      <div>
+        <p>{{ profile.role }}</p>
+        <p class="stack">{{ stack }} · {{ profile.years }} years</p>
+        <div class="actions">
+          <UiCvLink v-if="cvUrl" class="action pressable" />
+          <a href="#proceso" class="action pressable" :class="{ quiet: cvUrl }">View experience</a>
+          <button type="button" class="action quiet pressable" @click="$emit('overview')">
+            Quick overview
+          </button>
+        </div>
+      </div>
+      <a href="#enfoque" class="explore micro" @click.exact="explore">
         Scroll to explore
         <span aria-hidden="true">↓</span>
       </a>
@@ -114,8 +127,7 @@ h1 {
     transform-origin: bottom;
     transform: scaleY(calc(1 + 2.8 * var(--climb, 0)));
   }
-  .foot,
-  :deep(.site) {
+  .foot {
     opacity: var(--chrome, 1);
   }
 }
@@ -164,17 +176,44 @@ h1 {
   position: absolute;
   inset: auto var(--spacing-gutter) 4.7% 3.125%;
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
 }
 p {
-  position: relative;
-  top: 1.75svh;
   font-size: clamp(23px, 2.15vw, 43px);
   letter-spacing: -0.036em;
   line-height: 1.2;
 }
-a {
+.stack {
+  margin-top: 0.25em;
+  font-size: clamp(17px, 1.46vw, 29px);
+  letter-spacing: -0.02em;
+  color: var(--foam);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(14px, 2.4svh, 26px);
+}
+.action {
+  padding: 10px 22px;
+  border: 1px solid var(--sunset);
+  border-radius: 99px;
+  background: var(--sunset);
+  color: var(--color-charcoal);
+  font-weight: 500;
+  line-height: 24px;
+}
+.action:focus-visible {
+  outline-color: var(--color-paper);
+}
+.quiet {
+  border-color: --alpha(var(--color-paper) / 60%);
+  background: --alpha(var(--color-surface) / 35%);
+  color: inherit;
+}
+.explore {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -184,7 +223,7 @@ a {
 .ocean {
   --crest-foam: #cfe9df;
 }
-a span {
+.explore span {
   font: 34px var(--font-sans);
 }
 @media (width<900px) {
@@ -211,16 +250,33 @@ a span {
     gap: 8px;
     bottom: 3%;
     left: var(--spacing-gutter);
+    isolation: isolate;
+  }
+  /* The water darkens behind the text, which reaches the foam on narrow screens. */
+  .foot::before {
+    content: '';
+    position: absolute;
+    inset: -56px calc(-1 * var(--spacing-gutter)) -3svh;
+    z-index: -1;
+    background: linear-gradient(transparent, --alpha(#061d29 / 88%) 56px, var(--color-surface));
   }
   p {
-    top: 0;
     font-size: clamp(18px, 4.7vw, 27px);
   }
-  a {
+  .stack {
+    font-size: clamp(15px, 3.9vw, 22px);
+  }
+  .actions {
+    gap: 8px;
+  }
+  .action {
+    padding-inline: 16px;
+  }
+  .explore {
     font-size: 11px;
     gap: 10px;
   }
-  a span {
+  .explore span {
     font-size: 23px;
   }
 }
