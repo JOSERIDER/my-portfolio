@@ -14,11 +14,12 @@ This repository contains José Alvarez's portfolio. It is a static, single-page 
 | Path                              | Contents                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------- |
 | `src/main.ts` and `src/App.vue`   | Application startup and page composition.                                    |
-| `src/components/layout/`          | Floating navigation and footer.                                              |
-| `src/components/sections/`        | Introduction, experience, career trail, and contact.                         |
+| `src/components/layout/`          | Splash screen, floating navigation, and footer.                              |
+| `src/components/sections/`        | Introduction, experience, career trail, projects, and contact.               |
 | `src/components/ui/`              | Shared components for mountain and scroll scenes, buttons, and social links. |
 | `src/composables/`                | Scroll progress and return-to-top behavior.                                  |
 | `src/data/portfolio.ts`           | Section IDs, work history, profiles, and contact configuration.              |
+| `src/data/projects.ts`            | Personal projects. Their images are in `src/assets/projects/<slug>/`.        |
 | `src/assets/` and `public/fonts/` | Global styles, theme, images, and local fonts.                               |
 | `src/utils/`                      | Reading and drawing of the exported contours.                                |
 | `tests/portfolio.test.mjs`        | Production build tests with Playwright Core and a local Chrome installation. |

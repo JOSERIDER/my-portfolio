@@ -1,10 +1,30 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 import { experience, profile } from '@/data/portfolio'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
 const outdoors = ref(false)
 const companyCount = new Set(experience.filter((job) => !job.education).map((job) => job.company))
   .size
+const open = ref(false)
+const more = useTemplateRef('more')
+
+async function toggle() {
+  open.value = !open.value
+  let height = more.value?.offsetHeight ?? 0
+  await nextTick()
+  // The page gets shorter while the text closes. Scroll by the same distance, so the button
+  // stays in view and the wave of the next scene does not reach the reader.
+  function follow() {
+    if (open.value || !more.value) return
+    const top = document.getElementById('sobre-mi')?.getBoundingClientRect().top ?? 0
+    const current = more.value.getBoundingClientRect().height
+    // Stop at the start of About, because the opening scene plays above it.
+    window.scrollBy({ top: Math.max(current - height, Math.min(top, 0)), behavior: 'instant' })
+    height = current
+    if (height) requestAnimationFrame(follow)
+  }
+  follow()
+}
 </script>
 <template>
   <section class="panel about" aria-labelledby="about-title">
@@ -15,7 +35,7 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
       aria-label="Show off-the-clock photo"
       @click="outdoors = !outdoors"
     >
-      <span class="photos">
+      <span class="photos shoreline">
         <img src="@/assets/about-me/sobre-mi.webp" alt="José Alvarez" loading="lazy" />
         <img
           class="off"
@@ -23,8 +43,6 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
           alt="Watching the sunset over the hills"
           loading="lazy"
         />
-        <img class="shore" src="@/assets/contours/shoreline.svg" alt="" />
-        <img class="shore off" src="@/assets/contours/shorelineOff.svg" alt="" />
       </span>
       <span class="micro">{{ outdoors ? 'Off' : 'On' }} the clock &nbsp; ⇄</span>
     </button>
@@ -39,6 +57,35 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
         with designers to build shared UI libraries.
       </p>
       <p>Off the clock, I run mountain trails and surf in southern Spain.</p>
+      <div id="about-more" ref="more" class="more" :class="{ open }">
+        <div class="story">
+          <h3>On the clock</h3>
+          <p>
+            I started with Vue.js and Nuxt, first as an intern at Kaikoo and then leading frontend
+            development at Wegow. Later I moved to Angular, where I helped build a UI library and
+            turn an app into a PWA.
+          </p>
+          <p>
+            I care about interfaces that load fast, work with a keyboard and feel natural on any
+            screen.
+          </p>
+          <h3>Off the clock</h3>
+          <p>
+            I also build projects of my own, like a teleprompter that follows your voice and an
+            interactive menu for a bar in Algeciras.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="toggle"
+        :aria-expanded="open"
+        aria-controls="about-more"
+        @click="toggle"
+      >
+        See {{ open ? 'less' : 'more' }}
+        <span aria-hidden="true">{{ open ? '−' : '+' }}</span>
+      </button>
       <div class="stats micro">
         <span>
           <b>{{ profile.years }}</b>
@@ -61,7 +108,9 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
   align-items: start;
   min-height: 65.97vw;
   padding: 5.49vw var(--spacing-gutter) 6.6vw;
-  background: linear-gradient(var(--sand), #faf6ee, var(--foam));
+  /* The daylight keeps its place when See more makes the section taller. */
+  --day: min(65.97vw, 100%);
+  background: linear-gradient(var(--sand), #faf6ee calc(var(--day) / 2), var(--foam) var(--day));
   color: var(--deep);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -72,7 +121,7 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
       animation-timeline: --scene;
       animation-range: cover calc(100% - 85svh) cover 100%;
     }
-    .photos img:not(.shore) {
+    .photos img {
       animation: recede linear both;
       animation-timeline: --scene;
       animation-range: cover calc(100% - 85svh) cover 100%;
@@ -96,7 +145,7 @@ const companyCount = new Set(experience.filter((job) => !job.education).map((job
   position: relative;
   display: block;
   aspect-ratio: 600/742;
-  overflow: hidden;
+  transition: clip-path 0.65s var(--ease-out);
 }
 img {
   position: absolute;
@@ -108,17 +157,6 @@ img {
     opacity 0.65s,
     scale 0.8s var(--ease-out);
 }
-.shore {
-  inset: auto 0 -1px;
-  height: 10.15%;
-  object-fit: fill;
-}
-.shore.off {
-  width: 165%;
-  max-width: none;
-  left: -47%;
-  height: 18%;
-}
 .off {
   opacity: 0;
   scale: 1.04;
@@ -127,8 +165,62 @@ img {
   opacity: 1;
   scale: 1;
 }
-[aria-pressed='true'] .shore:not(.off) {
-  opacity: 0;
+/* The same number of points as the first shoreline, so one wave turns into the other. */
+[aria-pressed='true'] .photos {
+  --cut: 18%;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut) * 0.696),
+    97.92% calc(100% - var(--cut) * 0.719),
+    95.83% calc(100% - var(--cut) * 0.747),
+    93.75% calc(100% - var(--cut) * 0.781),
+    91.67% calc(100% - var(--cut) * 0.821),
+    89.58% calc(100% - var(--cut) * 0.865),
+    87.5% calc(100% - var(--cut) * 0.903),
+    85.42% calc(100% - var(--cut) * 0.935),
+    83.33% calc(100% - var(--cut) * 0.96),
+    81.25% calc(100% - var(--cut) * 0.979),
+    79.17% calc(100% - var(--cut) * 0.992),
+    77.08% calc(100% - var(--cut) * 0.999),
+    75% calc(100% - var(--cut) * 1),
+    72.92% calc(100% - var(--cut) * 0.995),
+    70.83% calc(100% - var(--cut) * 0.985),
+    68.75% calc(100% - var(--cut) * 0.969),
+    66.67% calc(100% - var(--cut) * 0.95),
+    64.58% calc(100% - var(--cut) * 0.926),
+    62.5% calc(100% - var(--cut) * 0.898),
+    60.42% calc(100% - var(--cut) * 0.866),
+    58.33% calc(100% - var(--cut) * 0.831),
+    56.25% calc(100% - var(--cut) * 0.794),
+    54.17% calc(100% - var(--cut) * 0.754),
+    52.08% calc(100% - var(--cut) * 0.711),
+    50% calc(100% - var(--cut) * 0.67),
+    47.92% calc(100% - var(--cut) * 0.629),
+    45.83% calc(100% - var(--cut) * 0.591),
+    43.75% calc(100% - var(--cut) * 0.554),
+    41.67% calc(100% - var(--cut) * 0.519),
+    39.58% calc(100% - var(--cut) * 0.487),
+    37.5% calc(100% - var(--cut) * 0.457),
+    35.42% calc(100% - var(--cut) * 0.429),
+    33.33% calc(100% - var(--cut) * 0.405),
+    31.25% calc(100% - var(--cut) * 0.383),
+    29.17% calc(100% - var(--cut) * 0.364),
+    27.08% calc(100% - var(--cut) * 0.349),
+    25% calc(100% - var(--cut) * 0.337),
+    22.92% calc(100% - var(--cut) * 0.329),
+    20.83% calc(100% - var(--cut) * 0.325),
+    18.75% calc(100% - var(--cut) * 0.324),
+    16.67% calc(100% - var(--cut) * 0.327),
+    14.58% calc(100% - var(--cut) * 0.334),
+    12.5% calc(100% - var(--cut) * 0.346),
+    10.42% calc(100% - var(--cut) * 0.361),
+    8.33% calc(100% - var(--cut) * 0.381),
+    6.25% calc(100% - var(--cut) * 0.404),
+    4.17% calc(100% - var(--cut) * 0.432),
+    2.08% calc(100% - var(--cut) * 0.465),
+    0% calc(100% - var(--cut) * 0.497)
+  );
 }
 .portrait .micro {
   display: block;
@@ -151,8 +243,47 @@ p {
 p + p {
   margin-top: 1.25vw;
 }
-p:last-of-type {
-  margin-block: 3.1vw 4.5vw;
+.bio > p:last-of-type {
+  margin-top: 1.74vw;
+}
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.6s var(--ease-out),
+    visibility 0.6s;
+}
+.story {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+.more.open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  .story {
+    opacity: 1;
+  }
+}
+h3 {
+  padding-top: 2.08vw;
+  font-size: clamp(22px, 1.94vw, 40px);
+  line-height: 1.2;
+  color: var(--deep);
+}
+h3 + p,
+.story p + p {
+  margin-top: 0.83vw;
+}
+.toggle {
+  display: block;
+  min-height: 44px;
+  margin: 0.35vw 0 2.5vw;
+  font: 15px/1.2 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--deep);
 }
 .stats,
 .links {
@@ -175,6 +306,7 @@ b {
     flex-direction: column;
     gap: 30px;
     padding-block: 46px 62px;
+    --day: min(1000px, 100%);
   }
   .portrait {
     width: 100%;
@@ -183,7 +315,7 @@ b {
     aspect-ratio: auto;
     height: clamp(300px, 47svh, 540px);
   }
-  .photos img:not(.shore) {
+  .photos img {
     object-position: 50% 30%;
   }
   .bio {
@@ -192,9 +324,22 @@ b {
     letter-spacing: -0.02em;
   }
   h2,
-  p + p,
+  .bio > p + p,
   .links {
     margin-block: 16px;
+  }
+  .bio > p:last-of-type {
+    margin-bottom: 0;
+  }
+  h3 {
+    padding-top: 24px;
+  }
+  h3 + p,
+  .story p + p {
+    margin-top: 8px;
+  }
+  .toggle {
+    margin-block: 6px 20px;
   }
   .stats,
   .links {

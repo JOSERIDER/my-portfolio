@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-const props = defineProps<{ scene: 'home' | 'dawn' | 'contact' }>()
+const props = defineProps<{ scene: 'home' | 'dawn' | 'dusk' | 'contact' }>()
 // Figma tile origins in the desktop frame, followed by the exported star pattern.
 const tiles = {
   home: [
@@ -18,6 +18,22 @@ const tiles = {
     [717, 9, 13],
     [490, 25, 12],
     [270, 16, 14],
+  ],
+  dusk: [
+    [1230, 890, 18],
+    [1110, 870, 19],
+    [898, 872, 20],
+    [685, 864, 18],
+    [455, 860, 20],
+    [245, 870, 19],
+    [24, 863, 18],
+    [558, 836, 20],
+    [570, 806, 19],
+    [1212, 780, 20],
+    [981, 780, 18],
+    [775, 779, 19],
+    [542, 783, 18],
+    [298, 779, 20],
   ],
   contact: [
     [1230, 546, 18],
@@ -104,7 +120,7 @@ let disableRepulsion: (() => void) | undefined
 
 onMounted(() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (props.scene === 'dawn') return
+  if (props.scene === 'dawn' || props.scene === 'dusk') return
   if (props.scene === 'home' && sky.value)
     disableRepulsion = enableRepulsion(sky.value, reducedMotion)
   starTimer = window.setInterval(() => {

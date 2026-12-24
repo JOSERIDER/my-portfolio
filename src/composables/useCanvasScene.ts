@@ -36,7 +36,7 @@ export function useCanvasScene(
 
 // Size a canvas and follow its pinned panel. The scroll position comes from cached document
 // coordinates, so a frame never reads the layout.
-export function usePinnedCanvas(
+function usePinnedCanvas(
   canvas: Readonly<Ref<HTMLCanvasElement | null>>,
   paint: (scene: CanvasScene, density: number, offset: number) => void,
 ) {
@@ -103,10 +103,4 @@ export function usePinnedCanvas(
     measure()
   })
   onUnmounted(() => observer.disconnect())
-  return {
-    /** Repaint now, for example when an asset is ready. */
-    refresh: () => {
-      if (last) draw(last)
-    },
-  }
 }

@@ -67,7 +67,7 @@ a span:last-child {
     font-size: 25px;
   }
   nav {
-    gap: clamp(10px, 5vw, 25px);
+    gap: clamp(9px, 3.9vw, 25px);
     font-size: clamp(12px, 3.6vw, 15px);
   }
 }

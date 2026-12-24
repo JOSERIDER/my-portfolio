@@ -42,7 +42,7 @@ const distance = section.offsetHeight - stage.clientHeight
 - [`ExperienceTrail.vue`](../src/components/sections/ExperienceTrail.vue).
 - [`main.css`](../src/assets/main.css).
 - [`ProcessSection.vue`](../src/components/sections/ProcessSection.vue).
-- [`SkillsSection.vue`](../src/components/sections/SkillsSection.vue).
+- [`SiteFooter.vue`](../src/components/layout/SiteFooter.vue).
 
 ## 🔗 Related agreements
 

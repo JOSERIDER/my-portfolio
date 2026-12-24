@@ -3,9 +3,10 @@ import process from 'node:process'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { URLSearchParams } from 'node:url'
+import { URL, URLSearchParams } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
+import { projects } from '../src/data/projects.ts'
 
 const outDir = 'node_modules/.tmp/portfolio-tests'
 let browser
@@ -40,7 +41,7 @@ after(async () => {
   await server?.close()
 })
 
-async function visit(t, path, options = {}) {
+async function visit(t, path, { splash = false, ...options } = {}) {
   const page = await browser.newPage({ baseURL, reducedMotion: 'reduce', ...options })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -51,6 +52,10 @@ async function visit(t, path, options = {}) {
   })
   await page.goto(path)
   await page.locator('main').waitFor()
+  if (!splash) {
+    await page.keyboard.press('Escape')
+    await page.locator('.splash').waitFor({ state: 'detached' })
+  }
   return page
 }
 
@@ -66,6 +71,52 @@ const scroll = async (page, position) => {
       ),
   )
 }
+test('the splash unwinds its frame for 2 seconds and fades into Home', async (t) => {
+  const page = await visit(t, '/', { splash: true, reducedMotion: 'no-preference' })
+  const splash = page.locator('.splash')
+  const frame = splash.locator('path')
+  const seek = (time) =>
+    frame.evaluate((el, time) => {
+      const [animation] = el.getAnimations()
+      animation.currentTime = time
+      return parseFloat(getComputedStyle(el).strokeDashoffset)
+    }, time)
+  await frame.evaluate((el) => el.getAnimations()[0].pause())
+  assert.equal(await seek(0), 0)
+  assert.equal(await seek(1000), -0.5)
+  await page.mouse.move(400, 300)
+  await page.mouse.wheel(0, 600)
+  await seek(1900)
+  assert.equal(await splash.evaluate((el) => getComputedStyle(el).opacity), '1')
+  await frame.evaluate((el) => el.getAnimations()[0].play())
+  await page.waitForFunction(() => {
+    const opacity = Number(getComputedStyle(document.querySelector('.splash')).opacity)
+    return opacity > 0 && opacity < 1
+  })
+  await splash.waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+  await page.getByRole('button', { name: 'Quick overview' }).click({ trial: true })
+})
+
+test('the splash can be dismissed and leaves section links and reduced motion alone', async (t) => {
+  const page = await visit(t, '/', { splash: true, reducedMotion: 'no-preference' })
+  const splash = page.locator('.splash')
+  await splash.click()
+  await splash.waitFor({ state: 'detached' })
+  await page.reload()
+  await splash.waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await splash.waitFor({ state: 'detached' })
+  await page.reload()
+  await page.locator('main').waitFor()
+  assert.equal(await splash.count(), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#contacto')
+  await page.reload()
+  await page.locator('main').waitFor()
+  assert.equal(await splash.count(), 0)
+})
+
 for (const width of [390, 1440]) {
   const viewport = { width, height: width === 390 ? 844 : 900 }
   test(`profile, portrait and download at ${width}px`, async (t) => {
@@ -73,7 +124,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('heading', { name: 'José Alvarez' }).waitFor()
     await page.locator('header a[href="#sobre-mi"]').click()
     const hero = page.locator('.about')
-    const portrait = hero.locator('button')
+    const portrait = hero.locator('.portrait')
     await portrait.click()
     assert.equal(await portrait.getAttribute('aria-pressed'), 'true')
     await portrait.click()
@@ -117,19 +168,13 @@ for (const width of [390, 1440]) {
   test(`native anchors and reduced motion at ${width}px`, async (t) => {
     const page = await visit(t, '/', { viewport })
     assert.equal(await page.locator('.panel:not([inert])').count(), 6)
-    for (const id of ['enfoque', 'sobre-mi', 'proceso', 'habilidades', 'contacto']) {
+    for (const id of ['enfoque', 'sobre-mi', 'proceso', 'proyectos', 'contacto']) {
       await page.locator(`.home a[href="#${id}"]`).click()
       await page.waitForURL('**/#' + id)
       const target = page.locator('#' + id)
       const box = await target.boundingBox()
       assert.ok(Math.abs(box.y) < 2)
     }
-    assert.deepEqual(await page.locator('.toolkit h3').allTextContents(), [
-      'Frameworks',
-      'Languages',
-      'Testing',
-      'Tools & Cloud',
-    ])
     assert.equal(
       await page.locator('.sierra').evaluate((el) => getComputedStyle(el).animationName),
       'none',
@@ -410,7 +455,7 @@ test('the final wave dives in both directions after the career sequence', async 
     assert.ok(Math.abs(y - positions[step]) <= 1, 'step ' + step + ' at ' + y)
     assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
     assert.ok(Math.abs((await opacity('.depth')) - [0, 0.15625, 0.5, 0.84375, 1][step]) < 0.01)
-    // The light under the wave is gone before the first current of Skills takes over.
+    // The light under the wave is gone before the first swell of Projects takes over.
     if (step === 4) assert.ok((await opacity('.reflection')) < 0.01)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -449,17 +494,17 @@ for (const [width, height] of [
   [1440, 900],
   [1920, 1080],
 ]) {
-  test('direct Skills navigation and dive distance at ' + width + 'px', async (t) => {
-    const page = await visit(t, '/#habilidades', {
+  test('direct Projects navigation and dive distance at ' + width + 'px', async (t) => {
+    const page = await visit(t, '/#proyectos', {
       viewport: { width, height },
       reducedMotion: 'no-preference',
     })
-    const atSkills = () =>
-      Math.abs(document.querySelector('#habilidades').getBoundingClientRect().top) < 1
-    await page.waitForFunction(atSkills)
+    const atProjects = () =>
+      Math.abs(document.querySelector('#proyectos').getBoundingClientRect().top) < 1
+    await page.waitForFunction(atProjects)
     await page.reload()
-    await page.waitForFunction(atSkills)
-    assert.ok(await page.getByText('Frameworks', { exact: true }).isVisible())
+    await page.waitForFunction(atProjects)
+    assert.ok(await page.getByRole('button', { name: projects[0].name }).isVisible())
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     const extra = await page
       .locator('#proceso')
@@ -524,10 +569,6 @@ test('mobile landscapes move and reverse across the immersion', async (t) => {
     const before = await state(selector)
     await scroll(page, edge / height - 0.25)
     assert.notEqual(await state(selector), before, selector)
-    if (id === 'contacto') {
-      const stage = await page.locator('.expedition').boundingBox()
-      assert.ok(stage.y + stage.height >= (await page.locator('footer').boundingBox()).y)
-    }
     await scroll(page, edge / height - 0.72)
     assert.equal(await state(selector), before)
   }
@@ -592,6 +633,72 @@ for (const viewport of [
   })
 }
 
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(
+    'See more opens the biography and closing stays out of the wave at ' + viewport.width,
+    async (t) => {
+      const page = await visit(t, '/#sobre-mi', { viewport, reducedMotion: 'no-preference' })
+      const start = 4 * viewport.height
+      await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, start)
+      const button = page.locator('.about .toggle')
+      const story = page.locator('.about .story')
+      const position = () => page.evaluate(() => window.scrollY)
+      const settle = (open) =>
+        page.waitForFunction((open) => {
+          const more = document.querySelector('.about .more')
+          return (
+            more.getAnimations({ subtree: true }).length === 0 && more.offsetHeight > 0 === open
+          )
+        }, open)
+      assert.equal(await story.isVisible(), false)
+      const closed = await page.locator('.about').evaluate((el) => el.offsetHeight)
+      // Bring the button into view first, because its focus scrolls smoothly on small screens.
+      await button.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
+      await button.focus()
+      await page.waitForTimeout(300)
+      const place = await position()
+      await button.press('Enter')
+      await settle(true)
+      assert.equal(await position(), place)
+      assert.ok(await story.isVisible())
+      assert.equal(await button.getAttribute('aria-expanded'), 'true')
+      assert.match(await button.innerText(), /See less/)
+      assert.ok(await story.evaluate((el) => el.scrollHeight <= el.offsetHeight + 1))
+
+      // Close from the end of the text, where a shorter page would leave the reader in the wave.
+      await button.evaluate((el) =>
+        window.scrollBy({ top: el.getBoundingClientRect().top - 260, behavior: 'instant' }),
+      )
+      await page.waitForTimeout(100)
+      // The wave starts at a fixed distance from the end of About.
+      const wave = () =>
+        page.locator('.crossing-wave').evaluate((el) => el.getBoundingClientRect().top)
+      const before = await wave()
+      await button.click()
+      await settle(false)
+      await page.waitForTimeout(100)
+      assert.ok((await wave()) >= before - 1)
+      const { y } = await button.boundingBox()
+      assert.ok(y > 0 && y < viewport.height, 'button at ' + y)
+      assert.equal(await page.locator('.about').evaluate((el) => el.offsetHeight), closed)
+      assert.equal(await story.isVisible(), false)
+
+      // Closing from the top never goes back into the opening scene.
+      await scroll(page, 4)
+      await button.press('Enter')
+      await settle(true)
+      await scroll(page, 4.05)
+      await button.evaluate((el) => el.click())
+      await settle(false)
+      assert.ok(Math.abs((await position()) - start) <= 1)
+      assert.ok(await page.locator('.portrait').isEnabled())
+    },
+  )
+}
+
 test('waves keep moving at rest and stop with reduced motion', async (t) => {
   const page = await visit(t, '/', { reducedMotion: 'no-preference' })
   const shape = () => page.locator('.home .near path').getAttribute('d')
@@ -632,96 +739,96 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test('a wave replaces each group of skills at ' + viewport.width, async (t) => {
-    const page = await visit(t, '/#habilidades', { viewport, reducedMotion: 'no-preference' })
-    await page.evaluate(() => document.fonts.ready)
-    const [start, run] = await page
-      .locator('.toolkit')
-      .evaluate((el) => [
-        el.getBoundingClientRect().top + window.scrollY,
-        el.offsetHeight - window.innerHeight,
-      ])
-    const at = (progress) => scroll(page, (start + run * progress) / viewport.height)
-    const groups = page.locator('.groups > li')
-    const opacity = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
-    // Share of bright pixels in each half of the screen, below the titles.
-    const relief = async () => {
-      const image = await page.screenshot({
-        clip: {
-          x: 0,
-          y: viewport.height * 0.3,
-          width: viewport.width,
-          height: viewport.height * 0.65,
-        },
-      })
-      return page.evaluate(async (source) => {
-        const picture = new window.Image()
-        picture.src = 'data:image/png;base64,' + source
-        await picture.decode()
-        const canvas = document.createElement('canvas')
-        canvas.width = picture.width
-        canvas.height = picture.height
-        const context = canvas.getContext('2d')
-        context.drawImage(picture, 0, 0)
-        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
-        const halves = [0, 0]
-        for (let i = 0; i < data.length; i += 4)
-          if (data[i] > 170) halves[(i / 4) % canvas.width < canvas.width / 2 ? 0 : 1]++
-        return halves.map((count) => count / (data.length / 8))
-      }, image.toString('base64'))
-    }
-
-    for (let i = 0; i < 4; i++) {
-      await at(((i + 0.25) * 55) / 300)
-      assert.ok(Math.abs((await page.locator('.expedition').boundingBox()).y) < 1)
-      await page.waitForFunction(
-        (i) =>
-          Array.from(document.querySelectorAll('.groups > li')).every(
-            (el, j) => getComputedStyle(el).opacity === (i === j ? '1' : '0'),
-          ),
-        i,
+  test('each project has a card and a detail at ' + viewport.width, async (t) => {
+    const page = await visit(t, '/#proyectos', { viewport })
+    const cards = page.locator('.projects article')
+    const detail = page.locator('.detail')
+    const title = detail.getByRole('heading', { level: 2 })
+    assert.equal(await cards.count(), projects.length)
+    for (const [i, project] of projects.entries()) {
+      const card = cards.nth(i)
+      await card.scrollIntoViewIfNeeded()
+      const button = card.getByRole('button', { name: project.name })
+      assert.deepEqual(await card.locator('li').allTextContents(), project.technologies.slice(0, 3))
+      // The whole card is the target, not just the name.
+      await card.click({ position: { x: 20, y: 20 } })
+      assert.equal(await title.innerText(), project.name)
+      assert.deepEqual(await detail.locator('li').allTextContents(), project.technologies)
+      assert.equal(await detail.locator('h4').count(), project.highlights.length)
+      assert.deepEqual(
+        await detail.locator('.links a').evaluateAll((links) => links.map((a) => a.href)),
+        [project.site, project.source].filter(Boolean).map((url) => new URL(url).href),
       )
-      // The first group waits for the shaders and the words. A sea without words has no
-      // bright pixels, and a single short word on a phone covers about 1% of each half.
-      let [left, right] = await relief()
-      for (let tries = 0; tries < 20 && right < 0.008; tries++) {
-        await page.waitForTimeout(100)
-        ;[left, right] = await relief()
-      }
-      assert.ok(left > 0.008 && right > 0.008, 'group ' + i + ': ' + left + ' and ' + right)
-    }
-    // The sea is dark again when Contact reaches the top.
-    await at(1)
-    assert.equal(await opacity(page.locator('.toolkit h2')), 0)
-    await at(0)
-    assert.equal(await opacity(groups.first()), 1)
-    assert.equal(await opacity(page.locator('.toolkit h2')), 1)
-
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    assert.equal(await page.locator('.relief').isVisible(), false)
-    for (const group of await groups.all()) {
-      assert.equal(await opacity(group), 1)
-      const names = await group.locator('.names').boundingBox()
-      assert.ok(names.width > 40 && names.x + names.width <= viewport.width)
+      assert.ok(await detail.evaluate((el) => el.scrollWidth === el.clientWidth))
+      for (const image of [card.locator('img'), detail.locator('.preview')])
+        await image.evaluate((img) => img.decode())
+      await page.keyboard.press('Escape')
+      await detail.waitFor({ state: 'hidden' })
+      assert.ok(await button.evaluate((el) => el === document.activeElement))
     }
   })
 }
 
-test('Skills is a static list when the browser has no WebGL', async (t) => {
-  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
-  await page.addInitScript(() => {
-    const original = window.HTMLCanvasElement.prototype.getContext
-    window.HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
-      return type === 'webgl2' ? null : original.call(this, type, ...rest)
-    }
+test('Next project visits every project and returns to the first', async (t) => {
+  const page = await visit(t, '/#proyectos', { reducedMotion: 'no-preference' })
+  const detail = page.locator('.detail')
+  const title = detail.getByRole('heading', { level: 2 })
+  const position = await page.evaluate(() => window.scrollY)
+  const first = page.locator('.projects article button').first()
+  await first.focus()
+  await page.keyboard.press('Enter')
+  await detail.locator('header button:focus').waitFor()
+  for (const { name } of [...projects.slice(1), projects[0]]) {
+    await detail.locator('.next').click()
+    await page.waitForFunction((name) => document.activeElement.textContent === name, name)
+    assert.equal(await title.innerText(), name)
+    assert.equal(await detail.locator('.content').evaluate((el) => el.scrollTop), 0)
+  }
+  await detail.getByRole('button', { name: 'Close' }).click()
+  await detail.waitFor({ state: 'hidden' })
+  assert.ok(await first.evaluate((el) => el === document.activeElement))
+  assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - position) < 1)
+})
+
+test('project cards surface in turns, reverse and answer to the keyboard', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
   })
-  await page.reload()
-  await page.locator('.toolkit.plain').waitFor()
-  assert.equal(await page.locator('.relief').count(), 0)
-  await page.locator('.toolkit').scrollIntoViewIfNeeded()
-  for (const names of await page.locator('.names').all())
-    assert.ok((await names.boundingBox()).height > 14)
-  assert.ok(await page.getByText('Angular / Vue.js / Nuxt').isVisible())
+  await page.evaluate(() => document.fonts.ready)
+  const cards = page.locator('.projects article')
+  const top = await page
+    .locator('.projects .list')
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+  // Distance of each card of the first row to its place.
+  const depths = () =>
+    cards.evaluateAll((nodes) =>
+      nodes.slice(0, 3).map((el) => parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? 0)),
+    )
+  const opacity = () => cards.first().evaluate((el) => Number(getComputedStyle(el).opacity))
+  // The top of the list enters the viewport at 0 and leaves the lower third at 0.35.
+  const at = (progress) => scroll(page, top / 900 - 1 + progress)
+  await at(0.05)
+  assert.equal(await opacity(), 0)
+  await at(0.35)
+  const [left, middle, right] = await depths()
+  assert.ok(left < middle && middle < right, `${left} ${middle} ${right}`)
+  await at(0.7)
+  assert.deepEqual(await depths(), [0, 0, 0])
+  assert.equal(await opacity(), 1)
+  await at(0.05)
+  assert.equal(await opacity(), 0)
+  await page.locator('.sea button').last().focus()
+  await page.keyboard.press('Tab')
+  assert.ok(
+    await cards.first().evaluate((el) => el.contains(document.activeElement)),
+    'the first card follows the years',
+  )
+  assert.equal(await opacity(), 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => document.activeElement.blur())
+  for (const card of await cards.all())
+    assert.equal(await card.evaluate((el) => getComputedStyle(el).opacity), '1')
 })
 
 test('day breaks over the last ridge and night returns when the scroll reverses', async (t) => {

@@ -33,16 +33,9 @@ export const sections = [
   { id: 'enfoque', label: 'Approach' },
   { id: 'sobre-mi', label: 'About' },
   { id: 'proceso', label: 'Experience' },
-  { id: 'habilidades', label: 'Skills' },
+  { id: 'proyectos', label: 'Projects' },
   { id: 'contacto', label: 'Contact' },
 ] as const
-
-export const skills = [
-  { category: 'Frameworks', technologies: ['Angular', 'Vue.js', 'Nuxt'] },
-  { category: 'Languages', technologies: ['TypeScript', 'JavaScript', 'HTML', 'CSS'] },
-  { category: 'Testing', technologies: ['Cypress'] },
-  { category: 'Tools & Cloud', technologies: ['Git', 'Vite', 'AWS'] },
-]
 
 export const experience: {
   education?: boolean
