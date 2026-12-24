@@ -32,8 +32,10 @@ const swells = [
       </div>
       <div class="dusk"><SkyParticles scene="dusk" /></div>
     </div>
-    <h2 id="projects-title" class="enter-scene">Personal Projects</h2>
-    <p class="hint enter-scene">Select a project to explore</p>
+    <div class="intro enter-scene">
+      <h2 id="projects-title">Personal Projects</h2>
+      <p class="hint">Select a project to explore</p>
+    </div>
     <ul class="list">
       <li v-for="(project, i) in projects" :key="project.slug">
         <article>
@@ -125,7 +127,7 @@ img {
   width: auto;
   height: auto;
   background: var(--signature);
-  transition: transform 0.6s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 h3 {
   display: flex;
@@ -154,7 +156,7 @@ button:focus-visible::after {
 .arrow {
   color: var(--ocean);
   font-family: var(--font-sans);
-  transition: transform 0.6s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 article p {
   margin-top: 0.5em;
@@ -169,12 +171,12 @@ article p {
   color: var(--ocean);
 }
 article:has(button:focus-visible) .crest {
-  transform: translateY(14px);
+  transform: translateY(8px);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   article:hover {
     .crest {
-      transform: translateY(14px);
+      transform: translateY(8px);
     }
     .arrow {
       transform: translate(4px, -4px);
@@ -203,33 +205,27 @@ article:has(button:focus-visible) .crest {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (animation-range: entry-crossing) {
-    h2,
-    .hint {
+    .intro {
       --motion: emerge;
       --curve: var(--ease-out);
-      --from: 9;
+      --from: 8;
       animation-range: cover 20svh cover 57svh;
     }
-    .hint {
-      --from: 7;
-      animation-range: cover 27svh cover 63svh;
-    }
-    /* Each card follows its own way into the viewport, so the list can grow. The columns
-       of a row take turns. */
+    /* Each card follows its own way into the viewport, so the list can grow. The cards
+       of a row rise as one. */
     .list > li {
-      --late: calc(var(--column, 0) * 8svh);
       view-timeline: --card;
     }
     article,
     .crest {
       animation: surface var(--ease-out) both;
       animation-timeline: --card;
-      animation-range: cover calc(10svh + var(--late)) cover calc(52svh + var(--late));
+      animation-range: cover 10svh cover 45svh;
     }
     .crest {
       animation-name: drain;
       animation-timing-function: var(--smooth);
-      animation-range-start: cover calc(42svh + var(--late));
+      animation-range-start: cover 30svh;
     }
     /* Show the card that receives the keyboard focus before its turn. */
     .list > li:has(:focus-visible) :is(article, .crest) {
@@ -242,18 +238,10 @@ article:has(button:focus-visible) .crest {
     }
   }
 }
-@media (width>=900px) {
-  .list > li:nth-child(3n + 2) {
-    --column: 1;
-  }
-  .list > li:nth-child(3n) {
-    --column: 2;
-  }
-}
 @keyframes surface {
   from {
     opacity: 0;
-    translate: 0 calc(21 * var(--unit));
+    translate: 0 calc(8 * var(--unit));
   }
   20% {
     opacity: 1;

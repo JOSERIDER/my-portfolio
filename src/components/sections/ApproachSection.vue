@@ -131,9 +131,6 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
     opacity: calc(0.7 * (1 - var(--dawn, 0)) * (1 - var(--flight, 0)));
     transform: translateY(calc((0.5 - var(--dawn, 0)) * 9svh));
   }
-  .night :deep(span) {
-    pointer-events: none;
-  }
   .sunrise {
     display: block;
     position: absolute;

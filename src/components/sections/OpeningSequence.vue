@@ -43,14 +43,21 @@ useOpening(opening)
 
 @media (prefers-reduced-motion: no-preference) {
   .opening {
-    --duration: 400svh;
+    --duration: 260svh;
+    /* About rests here before the wave. On narrow screens its own height gives that time. */
+    --rest: 60svh;
     position: relative;
     overflow-anchor: none;
   }
   .opening::after {
     display: block;
     content: '';
-    height: var(--duration);
+    height: calc(var(--duration) + var(--rest));
+  }
+  @media (width < 900px) {
+    .opening {
+      --rest: 0svh;
+    }
   }
   .stage {
     position: sticky;

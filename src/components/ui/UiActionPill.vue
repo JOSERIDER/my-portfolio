@@ -6,13 +6,13 @@ defineProps<{ href?: string }>()
   <component
     :is="href ? 'a' : 'button'"
     :href="href"
-    class="floating group inline-flex items-center gap-3 h-10 rounded-full pl-[17px] pr-[5px] font-sans text-sm font-medium tracking-[-.01em] transition-colors duration-500 hover:bg-vanilla-cream"
+    class="floating pressable inline-flex items-center gap-3 h-10 rounded-full pl-[17px] pr-[5px] font-sans text-sm font-medium tracking-[-.01em] hover:bg-vanilla-cream"
   >
     <slot />
-    <span class="grid size-[30px] place-items-center rounded-full bg-paper overflow-hidden">
+    <span class="grid size-[30px] place-items-center rounded-full bg-paper">
       <svg
         aria-hidden="true"
-        class="size-4 group-hover:animate-[slide_.45s_ease-out]"
+        class="size-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -25,14 +25,3 @@ defineProps<{ href?: string }>()
     </span>
   </component>
 </template>
-
-<style>
-@keyframes slide {
-  48% {
-    transform: translateX(150%);
-  }
-  49% {
-    transform: translateX(-150%);
-  }
-}
-</style>

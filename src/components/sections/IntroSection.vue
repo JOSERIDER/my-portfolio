@@ -9,6 +9,14 @@ import horizon from '@/assets/contours/horizon.svg?raw'
 import firstCurrent from '@/assets/contours/firstCurrent.svg?raw'
 import nearCurrent from '@/assets/contours/nearCurrent.svg?raw'
 import foreshore from '@/assets/contours/foreshore.svg?raw'
+
+// Links jump to their section. This one plays the first scene, unless the keyboard follows it.
+function explore(event: MouseEvent) {
+  if (!event.detail || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  event.preventDefault()
+  history.pushState(null, '', '#enfoque')
+  document.getElementById('enfoque')?.scrollIntoView({ behavior: 'smooth' })
+}
 </script>
 <template>
   <section class="panel home" aria-label="Home">
@@ -37,7 +45,7 @@ import foreshore from '@/assets/contours/foreshore.svg?raw'
     </div>
     <div class="foot">
       <p>{{ profile.role }}, trail runner &amp; surfer</p>
-      <a href="#enfoque" class="micro">
+      <a href="#enfoque" class="micro" @click.exact="explore">
         Scroll to explore
         <span aria-hidden="true">↓</span>
       </a>

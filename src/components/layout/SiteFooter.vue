@@ -70,7 +70,7 @@ import { legalLinks, sections } from '@/data/portfolio'
   .summit::after {
     content: '';
     display: block;
-    height: 90svh;
+    height: 50svh;
   }
   .vista {
     position: sticky;

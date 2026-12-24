@@ -155,8 +155,10 @@ watch(selected, refresh)
         :style="water.markers[i]"
         @click="selected = i"
       >
-        <span class="year dive" aria-hidden="true"></span>
-        {{ year }}
+        <span class="label">
+          <span class="year dive" aria-hidden="true"></span>
+          {{ year }}
+        </span>
       </button>
     </nav>
   </div>
@@ -285,12 +287,18 @@ button {
   width: 9%;
   font-size: clamp(16px, 1.46vw, 32px);
   letter-spacing: -0.04em;
-  transition: font-size 0.3s;
+}
+.label {
+  position: relative;
+  transform-origin: top;
+  transition: transform 160ms var(--ease-out);
 }
 .year {
   position: absolute;
   z-index: -1;
   top: 0;
+  left: 50%;
+  translate: -50% 0;
   height: 1.55em;
   width: 3em;
   border-radius: 999px;
@@ -318,16 +326,29 @@ button::after {
   border: 1px solid var(--deep);
   border-radius: 50%;
 }
-button[aria-current],
-button:hover {
+button[aria-current] {
   font-weight: 500;
-  font-size: clamp(20px, 2.15vw, 40px);
+  .label {
+    transform: scale(1.4);
+  }
+  &::after {
+    width: 17px;
+    height: 17px;
+    background: var(--sunset);
+  }
 }
-button[aria-current]::after,
-button:hover::after {
-  width: 17px;
-  height: 17px;
-  background: var(--sunset);
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    font-weight: 500;
+    .label {
+      transform: scale(1.4);
+    }
+    &::after {
+      width: 17px;
+      height: 17px;
+      background: var(--sunset);
+    }
+  }
 }
 @media (width<900px) {
   .sea {
@@ -338,10 +359,6 @@ button:hover::after {
     width: 14%;
     font-size: 14px;
     height: 13%;
-  }
-  button[aria-current],
-  button:hover {
-    font-size: 18px;
   }
 }
 @media (width<900px) and (prefers-reduced-motion: no-preference) {

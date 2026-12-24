@@ -64,10 +64,10 @@ async function submit() {
       </p>
     </div>
     <div class="options">
-      <a v-if="email" class="primary" :href="'mailto:' + email">Email me ↗</a>
+      <a v-if="email" class="primary pressable" :href="'mailto:' + email">Email me ↗</a>
       <button
         v-if="!email || contactFormEndpoint"
-        :class="email ? 'message' : 'primary'"
+        :class="email ? 'message' : 'primary pressable'"
         type="button"
         @click="dialog?.showModal()"
       >
@@ -77,7 +77,7 @@ async function submit() {
       </button>
       <nav aria-label="Profile links" class="flex flex-wrap gap-8"><UiProfileLinks /></nav>
     </div>
-    <dialog ref="dialog" class="floating-form" aria-label="Contact form">
+    <dialog ref="dialog" class="floating-form overlay-panel" aria-label="Contact form">
       <div class="flex items-center justify-between mb-6">
         <h3 class="text-2xl">Contact</h3>
         <button
@@ -230,6 +230,10 @@ async function submit() {
   width: min(92vw, 640px);
   max-height: 90svh;
   overscroll-behavior: contain;
+  --shrink: 0.97;
+  --veil: 0;
+  --arrive: 200ms;
+  --leave: 150ms;
 }
 .floating-form::backdrop {
   background: #061d29b8;

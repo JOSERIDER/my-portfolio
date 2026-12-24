@@ -17,7 +17,8 @@ export function useOpening(opening: Readonly<Ref<HTMLElement | null>>) {
     const about = root?.querySelector<HTMLElement>('.about')
     const title = about?.querySelector<HTMLElement>('h2')
     const word = scene?.querySelector<HTMLElement>('.ahead')
-    if (!root || !home || !scene || !phrase || !about || !title || !word) return
+    const arrival = root?.querySelector<HTMLElement>('.portrait-anchor')
+    if (!root || !home || !scene || !phrase || !about || !title || !word || !arrival) return
 
     const sky = scene.querySelectorAll<HTMLElement>('.night, .landscape, .clouds')
     let draw = () => {}
@@ -37,7 +38,8 @@ export function useOpening(opening: Readonly<Ref<HTMLElement | null>>) {
           el.removeAttribute('style')
         return
       }
-      const span = parseFloat(getComputedStyle(root, '::after').height)
+      // The scene ends where About arrives. The stage stays pinned a little longer for reading.
+      const span = parseFloat(getComputedStyle(arrival).top)
       const width = scene.clientWidth
       const height = scene.clientHeight
       const font = getComputedStyle(phrase)

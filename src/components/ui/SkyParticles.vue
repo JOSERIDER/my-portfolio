@@ -65,7 +65,6 @@ const field = patterns[props.scene].map(([x, y, id]) => ({
   src: assets['/src/assets/contours/starlight' + id + '.svg'],
 }))
 const sky = useTemplateRef('sky')
-const pulse = ref(-1)
 
 function enableRepulsion(field: HTMLElement, reducedMotion: MediaQueryList) {
   const panel = field.parentElement
@@ -116,6 +115,27 @@ function enableRepulsion(field: HTMLElement, reducedMotion: MediaQueryList) {
 
 const shootingStar = ref<{ left: string; top: string; rotate: string }>()
 let starTimer: number
+
+// A rare surprise, and only for someone who can see it.
+function launch(reducedMotion: MediaQueryList) {
+  starTimer = window.setTimeout(
+    () => {
+      launch(reducedMotion)
+      if (!sky.value || document.hidden || reducedMotion.matches) return
+      const { top, bottom } = sky.value.getBoundingClientRect()
+      if (bottom <= 0 || top >= window.innerHeight) return
+      if (getComputedStyle(sky.value).visibility === 'hidden') return
+      const rightward = Math.random() < 0.5
+      const angle = 12 + Math.random() * 28
+      shootingStar.value = {
+        left: (rightward ? 8 : 42) + Math.random() * 50 + '%',
+        top: 5 + Math.random() * 12 + '%',
+        rotate: (rightward ? angle : 180 - angle) + 'deg',
+      }
+    },
+    15_000 + Math.random() * 15_000,
+  )
+}
 let disableRepulsion: (() => void) | undefined
 
 onMounted(() => {
@@ -123,32 +143,16 @@ onMounted(() => {
   if (props.scene === 'dawn' || props.scene === 'dusk') return
   if (props.scene === 'home' && sky.value)
     disableRepulsion = enableRepulsion(sky.value, reducedMotion)
-  starTimer = window.setInterval(() => {
-    if (document.hidden || reducedMotion.matches) return
-    const rightward = Math.random() < 0.5
-    const angle = 12 + Math.random() * 28
-    shootingStar.value = {
-      left: (rightward ? 8 : 42) + Math.random() * 50 + '%',
-      top: 5 + Math.random() * 12 + '%',
-      rotate: (rightward ? angle : 180 - angle) + 'deg',
-    }
-  }, 5_000)
+  launch(reducedMotion)
 })
 onUnmounted(() => {
-  window.clearInterval(starTimer)
+  window.clearTimeout(starTimer)
   disableRepulsion?.()
 })
 </script>
 <template>
-  <div ref="sky" class="stars" :class="{ repel: scene === 'home' }" aria-hidden="true">
-    <span
-      v-for="(tile, i) in field"
-      :key="i"
-      :style="{ left: tile.left, top: tile.top }"
-      :class="{ pulse: pulse === i }"
-      @click="pulse = i"
-      @animationend="pulse = -1"
-    >
+  <div ref="sky" class="stars" aria-hidden="true">
+    <span v-for="(tile, i) in field" :key="i" :style="{ left: tile.left, top: tile.top }">
       <i :style="{ backgroundImage: 'url(' + tile.src + ')' }"></i>
     </span>
   </div>
@@ -178,13 +182,13 @@ onUnmounted(() => {
   filter: drop-shadow(0 0 4px var(--color-icy-aqua));
   transform-origin: left center;
   opacity: 0;
-  animation: shoot 950ms ease-in forwards;
+  animation: shoot 950ms ease-out forwards;
 }
 @keyframes shoot {
   from {
     transform: translateX(-100%) scaleX(0.1);
   }
-  25% {
+  15% {
     opacity: 1;
   }
   to {
@@ -196,7 +200,6 @@ span {
   position: absolute;
   width: 13.889%;
   height: 8.89%;
-  pointer-events: auto;
 }
 i {
   display: block;
@@ -204,24 +207,7 @@ i {
   height: 100%;
   background-size: 100% 100%;
   background-repeat: no-repeat;
-  transition:
-    translate 0.46s var(--ease-out),
-    scale 0.46s var(--ease-out);
-}
-@media (hover: hover) {
-  .stars:not(.repel) span:hover i {
-    scale: 1.12;
-    filter: brightness(1.7);
-  }
-}
-.pulse i {
-  animation: glow 1s ease-out;
-}
-@keyframes glow {
-  50% {
-    scale: 1.12;
-    filter: brightness(2);
-  }
+  transition: translate 0.46s var(--ease-out);
 }
 @media (width<900px) {
   span {

@@ -78,7 +78,7 @@ async function toggle() {
       </div>
       <button
         type="button"
-        class="toggle"
+        class="toggle pressable"
         :aria-expanded="open"
         aria-controls="about-more"
         @click="toggle"
@@ -128,9 +128,14 @@ async function toggle() {
     }
   }
 }
+/* About leaves while the water covers the screen, so it never shows behind the wave. */
 @keyframes hold {
+  99% {
+    opacity: 1;
+  }
   to {
     transform: translateY(68svh);
+    opacity: 0;
   }
 }
 @keyframes recede {
@@ -145,7 +150,7 @@ async function toggle() {
   position: relative;
   display: block;
   aspect-ratio: 600/742;
-  transition: clip-path 0.65s var(--ease-out);
+  transition: clip-path 0.4s var(--ease-out);
 }
 img {
   position: absolute;
@@ -154,8 +159,8 @@ img {
   height: 100%;
   object-fit: cover;
   transition:
-    opacity 0.65s,
-    scale 0.8s var(--ease-out);
+    opacity 0.4s,
+    scale 0.4s var(--ease-out);
 }
 .off {
   opacity: 0;
@@ -250,17 +255,19 @@ p + p {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
+  --pace: 200ms;
   transition:
-    grid-template-rows 0.6s var(--ease-out),
-    visibility 0.6s;
+    grid-template-rows var(--pace) var(--ease-out),
+    visibility var(--pace);
 }
 .story {
   min-height: 0;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 0.6s var(--ease-out);
+  transition: opacity var(--pace) var(--ease-out);
 }
 .more.open {
+  --pace: 280ms;
   grid-template-rows: 1fr;
   visibility: visible;
   .story {
@@ -362,6 +369,12 @@ b {
   .portrait {
     opacity: var(--portrait, 0);
     transform: translateY(calc((1 - var(--portrait, 0)) * 16svh));
+  }
+}
+@media (width<900px) and (prefers-reduced-motion: no-preference) {
+  /* The text sits under the portrait, so quiet water follows it before the wave breaks. */
+  .about {
+    padding-bottom: calc(62px + 30svh);
   }
 }
 </style>

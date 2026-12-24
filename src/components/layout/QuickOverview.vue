@@ -24,7 +24,7 @@ defineExpose({ show })
   <dialog
     ref="panel"
     aria-label="Quick overview"
-    class="overview fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[460px] max-w-full overflow-y-auto overscroll-contain bg-charcoal text-paper backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+    class="overview overlay-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[460px] max-w-full overflow-y-auto overscroll-contain bg-charcoal text-paper backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
     @click.self="panel?.close()"
     @wheel.stop
     @touchstart.stop
@@ -86,7 +86,7 @@ defineExpose({ show })
         </ol>
       </section>
       <UiCvLink
-        class="flex h-12 items-center justify-center gap-3 rounded-full bg-icy-aqua text-charcoal focus-visible:outline-paper font-sans font-medium"
+        class="pressable flex h-12 items-center justify-center gap-3 rounded-full bg-icy-aqua text-charcoal focus-visible:outline-paper font-sans font-medium"
       />
       <div class="mt-3 flex flex-wrap justify-between font-sans text-sm">
         <component
@@ -113,14 +113,9 @@ section {
   border-top: 1px solid var(--color-blue-slate);
   padding-block: 20px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .overview[open] {
-    animation: enter 280ms var(--ease-out);
-  }
-  @keyframes enter {
-    from {
-      transform: translateX(100%);
-    }
-  }
+.overview {
+  --away: 100% 0;
+  --arrive: 320ms;
+  --leave: 220ms;
 }
 </style>

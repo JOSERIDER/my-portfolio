@@ -3,7 +3,19 @@ import { onMounted, onUnmounted, ref } from 'vue'
 
 // Links to a section and visitors who prefer reduced motion go straight to the content.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-const visible = ref(!window.location.hash && !reducedMotion.matches)
+const visible = ref(!window.location.hash && !reducedMotion.matches && !welcomed())
+
+// Greet once per session. Browsers that block storage throw, and greet on every visit.
+function welcomed() {
+  try {
+    const seen = sessionStorage.getItem('welcomed')
+    sessionStorage.setItem('welcomed', 'true')
+    return seen !== null
+  } catch {
+    return false
+  }
+}
+
 const dismiss = () => (visible.value = false)
 
 onMounted(() => {
@@ -63,7 +75,7 @@ onUnmounted(() => {
   --tide: #397578;
 }
 .splash-leave-active {
-  transition: opacity 0.9s ease-in-out;
+  transition: opacity 250ms var(--ease-out);
 }
 .splash-leave-to {
   opacity: 0;
@@ -76,7 +88,7 @@ path {
   stroke: url('#splash-frame');
   stroke-width: 20;
   stroke-dasharray: 1;
-  animation: unwind 2s linear forwards;
+  animation: unwind 900ms var(--ease-in-out) forwards;
 }
 text {
   fill: url('#splash-monogram');

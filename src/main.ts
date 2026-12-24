@@ -15,12 +15,3 @@ if (faviconLink) {
 }
 
 createApp(App).mount('#app')
-
-// Let the browser resolve initial fragments and restore scroll before smoothing in-page links.
-window.addEventListener(
-  'pageshow',
-  () => {
-    requestAnimationFrame(() => document.documentElement.classList.add('ready'))
-  },
-  { once: true },
-)

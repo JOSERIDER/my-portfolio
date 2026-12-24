@@ -34,7 +34,7 @@ const job = computed(() => experience[selected.value]!)
             </p>
           </div>
           <div aria-live="polite" aria-atomic="true" class="job">
-            <article :key="job.company">
+            <article>
               <p class="micro">{{ job.period }}</p>
               <h3 :class="{ long: job.company.length > 18 }">
                 {{ job.company }}
@@ -55,7 +55,7 @@ const job = computed(() => experience[selected.value]!)
 </template>
 <style scoped>
 .crossing {
-  --dive-distance: 60svh;
+  --dive-distance: 40svh;
   background: linear-gradient(var(--foam), var(--deep) 60%);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -78,7 +78,7 @@ const job = computed(() => experience[selected.value]!)
   .track::after {
     content: '';
     display: block;
-    height: calc(var(--stops) * clamp(280px, 48svh, 620px));
+    height: calc(var(--stops) * clamp(240px, 40svh, 520px));
   }
   .track .career {
     position: sticky;
@@ -189,13 +189,6 @@ article {
   font-size: clamp(17px, 1.6vw, 32px);
   line-height: 1.35;
   letter-spacing: -0.02em;
-  animation: read 0.5s var(--ease-out);
-}
-@keyframes read {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
 }
 .micro {
   font-size: 13px;

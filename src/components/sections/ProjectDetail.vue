@@ -35,7 +35,7 @@ defineExpose({ show })
 <template>
   <dialog
     ref="panel"
-    class="detail"
+    class="detail overlay-panel"
     aria-labelledby="project-title"
     @click.self="close"
     @wheel.stop
@@ -55,7 +55,7 @@ defineExpose({ show })
     <div class="sheet">
       <header>
         <span class="micro">Personal projects</span>
-        <button type="button" autofocus @click="close">
+        <button type="button" class="pressable" autofocus @click="close">
           Close
           <kbd class="micro" aria-hidden="true">Esc</kbd>
           <svg class="cross" viewBox="0 0 16 16" aria-hidden="true">
@@ -140,34 +140,15 @@ defineExpose({ show })
   color: var(--deep);
   background: none;
   /* The sheet rises like a tide and sinks when it closes. */
-  translate: 0 100%;
-  transition:
-    translate 0.7s var(--ease-out),
-    overlay 0.7s allow-discrete,
-    display 0.7s allow-discrete;
+  --away: 0 100%;
+  --arrive: 420ms;
+  --leave: 240ms;
 }
 .detail[open] {
   display: flex;
-  translate: 0 0;
 }
 .detail::backdrop {
-  background: #061d29;
-  opacity: 0;
-  transition:
-    opacity 0.7s,
-    overlay 0.7s allow-discrete,
-    display 0.7s allow-discrete;
-}
-.detail[open]::backdrop {
-  opacity: 0.6;
-}
-@starting-style {
-  .detail[open] {
-    translate: 0 100%;
-  }
-  .detail[open]::backdrop {
-    opacity: 0;
-  }
+  background: --alpha(#061d29 / 60%);
 }
 .edge {
   flex: none;
@@ -327,10 +308,12 @@ h4 {
 }
 .name span {
   display: inline-block;
-  transition: transform 0.6s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
-.next:hover .name span {
-  transform: translateX(10px);
+@media (hover: hover) and (pointer: fine) {
+  .next:hover .name span {
+    transform: translateX(6px);
+  }
 }
 .all {
   margin-left: auto;

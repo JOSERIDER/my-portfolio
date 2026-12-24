@@ -139,7 +139,7 @@ useCanvasScene(canvas, (context, { width, height, pin, phase, strength }) => {
 /* The wave overlaps the end of About and the arrival of Experience, and hides the cut between them. */
 @media (prefers-reduced-motion: no-preference) {
   .crossing-wave {
-    --gap: 100svh;
+    --gap: 50svh;
     display: block;
     position: relative;
     height: calc(200svh + var(--gap));

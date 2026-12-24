@@ -59,6 +59,9 @@ async function visit(t, path, { splash = false, ...options } = {}) {
   return page
 }
 
+// Screens of scroll before About settles.
+const opening = 2.6
+
 const scroll = async (page, position) => {
   await page.evaluate(
     (p) => window.scrollTo({ top: p * window.innerHeight, behavior: 'instant' }),
@@ -71,7 +74,7 @@ const scroll = async (page, position) => {
       ),
   )
 }
-test('the splash unwinds its frame for 2 seconds and fades into Home', async (t) => {
+test('the splash unwinds its frame and fades into Home', async (t) => {
   const page = await visit(t, '/', { splash: true, reducedMotion: 'no-preference' })
   const splash = page.locator('.splash')
   const frame = splash.locator('path')
@@ -83,10 +86,11 @@ test('the splash unwinds its frame for 2 seconds and fades into Home', async (t)
     }, time)
   await frame.evaluate((el) => el.getAnimations()[0].pause())
   assert.equal(await seek(0), 0)
-  assert.equal(await seek(1000), -0.5)
+  const halfway = await seek(450)
+  assert.ok(halfway < -0.3 && halfway > -0.7, 'halfway at ' + halfway)
   await page.mouse.move(400, 300)
   await page.mouse.wheel(0, 600)
-  await seek(1900)
+  await seek(850)
   assert.equal(await splash.evaluate((el) => getComputedStyle(el).opacity), '1')
   await frame.evaluate((el) => el.getAnimations()[0].play())
   await page.waitForFunction(() => {
@@ -98,15 +102,21 @@ test('the splash unwinds its frame for 2 seconds and fades into Home', async (t)
   await page.getByRole('button', { name: 'Quick overview' }).click({ trial: true })
 })
 
-test('the splash can be dismissed and leaves section links and reduced motion alone', async (t) => {
+test('the splash greets once per session and leaves section links and reduced motion alone', async (t) => {
   const page = await visit(t, '/', { splash: true, reducedMotion: 'no-preference' })
   const splash = page.locator('.splash')
   await splash.click()
   await splash.waitFor({ state: 'detached' })
   await page.reload()
+  await page.locator('main').waitFor()
+  assert.equal(await splash.count(), 0)
+  const forget = () => page.evaluate(() => window.sessionStorage.clear())
+  await forget()
+  await page.reload()
   await splash.waitFor()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await splash.waitFor({ state: 'detached' })
+  await forget()
   await page.reload()
   await page.locator('main').waitFor()
   assert.equal(await splash.count(), 0)
@@ -236,6 +246,8 @@ for (const width of [390, 1440]) {
     assert.equal(await intro.evaluate((el) => getComputedStyle(el).scale), before)
     await page.locator('header a[href="#contacto"]').click()
     await page.waitForURL('**/#contacto')
+    // The menu jumps, so the scenes in between never flash past.
+    assert.ok(Math.abs((await page.locator('#contacto').boundingBox()).y) < 2)
     assert.equal(
       await page.locator('footer .primary').getAttribute('href'),
       'mailto:portfolio@example.test',
@@ -310,22 +322,53 @@ for (const viewport of [
   })
 }
 
-test('Home and footer show a shooting star every 5 seconds', async (t) => {
+test('a shooting star crosses the visible sky every 15 to 30 seconds', async (t) => {
   const page = await visit(t, '/', { reducedMotion: 'no-preference' })
   await page.clock.install()
   await page.reload()
   await page.locator('main').waitFor()
   const stars = page.locator('.shooting-star')
-  await page.clock.fastForward(4000)
+  await page.clock.fastForward(14_900)
   assert.equal(await stars.count(), 0)
-  await page.clock.fastForward(1000)
+  await page.clock.fastForward(15_100)
   await page.locator('.home .shooting-star').waitFor()
-  assert.equal(await stars.count(), 2)
+  assert.equal(await stars.count(), 1)
   await stars.first().waitFor({ state: 'detached' })
-  await scroll(page, 13)
-  await page.clock.fastForward(5000)
+  await scroll(page, 99)
+  await page.clock.fastForward(30_000)
   await page.locator('footer .shooting-star').waitFor()
-  assert.equal(await stars.count(), 2)
+  assert.equal(await stars.count(), 1)
+})
+
+test('Scroll to explore plays the first scene for the mouse and jumps for the keyboard', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  const link = page.getByRole('link', { name: 'Scroll to explore' })
+  const position = () => page.evaluate(() => window.scrollY)
+  const target = await page
+    .locator('#enfoque')
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+  await link.click()
+  assert.ok((await position()) < target - 1)
+  await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, target)
+  assert.equal(new URL(page.url()).hash, '#enfoque')
+  await scroll(page, 0)
+  await link.focus()
+  await page.keyboard.press('Enter')
+  assert.ok(Math.abs((await position()) - target) <= 1)
+})
+
+test('About rests before the wave on wide screens', async (t) => {
+  const page = await visit(t, '/#sobre-mi', {
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+  })
+  const place = async (position) => {
+    await scroll(page, position)
+    return (await page.locator('.about h2').boundingBox()).y
+  }
+  const arrived = await place(opening)
+  assert.equal(await place(opening + 0.55), arrived)
+  assert.ok((await place(opening + 0.8)) < arrived)
 })
 
 test('Home stars move away from the mouse and return to rest', async (t) => {
@@ -450,7 +493,7 @@ test('the final wave dives in both directions after the career sequence', async 
   const opacity = (selector) =>
     page.locator(selector).evaluate((el) => Number(getComputedStyle(el).opacity))
   for (const step of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
-    await scroll(page, (start + 135 * step) / 900)
+    await scroll(page, (start + 90 * step) / 900)
     const y = (await crest.boundingBox()).y
     assert.ok(Math.abs(y - positions[step]) <= 1, 'step ' + step + ' at ' + y)
     assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
@@ -472,12 +515,12 @@ test('resizing in the middle of the dive preserves depth and selection', async (
   const marker = page.locator('.sea [aria-current="step"]')
   const start = await reachLastWave(page)
   const year = await marker.innerText()
-  await scroll(page, (start + 270) / 900)
+  await scroll(page, (start + 180) / 900)
   const depth = () => Number(getComputedStyle(document.querySelector('.depth')).opacity)
   assert.ok(Math.abs((await page.evaluate(depth)) - 0.5) < 0.01)
   await page.setViewportSize({ width: 1240, height: 800 })
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('.measure').getBoundingClientRect().top + 80) <= 1,
+    () => Math.abs(document.querySelector('.measure').getBoundingClientRect().top) <= 1,
   )
   // The scroll timeline catches up on the frame after the position is corrected.
   await page.waitForFunction(
@@ -509,7 +552,7 @@ for (const [width, height] of [
     const extra = await page
       .locator('#proceso')
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
-    assert.ok(Math.abs(extra - height * 0.6) < 0.1)
+    assert.ok(Math.abs(extra - height * 0.4) < 0.1)
     await scroll(page, 0)
     assert.equal((await page.locator('.home').boundingBox()).y, 0)
   })
@@ -584,7 +627,7 @@ for (const viewport of [
   test('the phrase grows and uncovers the About title at ' + viewport.width, async (t) => {
     const page = await visit(t, '/#enfoque', { viewport, reducedMotion: 'no-preference' })
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForFunction(() => Math.abs(window.scrollY - window.innerHeight) <= 1)
+    await page.waitForFunction(() => Math.abs(window.scrollY - 0.65 * window.innerHeight) <= 1)
     const phrase = page.locator('.approach h2')
     const word = page.locator('.approach .ahead')
     const title = page.locator('.about h2')
@@ -593,8 +636,9 @@ for (const viewport of [
     assert.ok(reading.x >= 0 && reading.x + reading.width <= viewport.width)
     assert.equal(await opacity(word), 0)
     let last = reading
-    for (const position of [1.4, 1.8, 2.2, 2.6]) {
-      await scroll(page, position)
+    // Points of the opening, from 0 to 1.
+    for (const position of [0.35, 0.45, 0.55, 0.65]) {
+      await scroll(page, position * opening)
       const box = await phrase.boundingBox()
       assert.ok(box.width > last.width, 'grows at ' + position)
       last = box
@@ -609,7 +653,7 @@ for (const viewport of [
           window.Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     )
-    await scroll(page, 3)
+    await scroll(page, 0.75 * opening)
     assert.equal(await phrase.isVisible(), false)
     const centered = await word.boundingBox()
     assert.ok(Math.abs(centered.x + centered.width / 2 - viewport.width / 2) < 2)
@@ -618,15 +662,15 @@ for (const viewport of [
     const heading = await title.boundingBox()
     assert.ok(Math.abs(heading.x - centered.x) < 1 && Math.abs(heading.y - centered.y) < 1)
     assert.ok(Math.abs(heading.height - centered.height) < 1)
-    await scroll(page, 4)
+    await scroll(page, opening)
     assert.equal(await word.isVisible(), false)
     assert.equal(await title.evaluate((el) => el.style.transform), 'translate(0px, 0px) scale(1)')
     assert.ok(await page.locator('.portrait').isEnabled())
     assert.equal(await opacity(page.locator('.portrait')), 1)
     assert.equal(await opacity(page.locator('.bio p').first()), 1)
-    await scroll(page, 2.6)
+    await scroll(page, 0.65 * opening)
     assert.deepEqual(await phrase.boundingBox(), last)
-    await scroll(page, 1)
+    await scroll(page, 0.25 * opening)
     assert.deepEqual(await phrase.boundingBox(), reading)
     await scroll(page, 0)
     assert.ok(await page.locator('.home h1').isVisible())
@@ -641,7 +685,7 @@ for (const viewport of [
     'See more opens the biography and closing stays out of the wave at ' + viewport.width,
     async (t) => {
       const page = await visit(t, '/#sobre-mi', { viewport, reducedMotion: 'no-preference' })
-      const start = 4 * viewport.height
+      const start = opening * viewport.height
       await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, start)
       const button = page.locator('.about .toggle')
       const story = page.locator('.about .story')
@@ -687,10 +731,10 @@ for (const viewport of [
       assert.equal(await story.isVisible(), false)
 
       // Closing from the top never goes back into the opening scene.
-      await scroll(page, 4)
+      await scroll(page, opening)
       await button.press('Enter')
       await settle(true)
-      await scroll(page, 4.05)
+      await scroll(page, opening + 0.05)
       await button.evaluate((el) => el.click())
       await settle(false)
       assert.ok(Math.abs((await position()) - start) <= 1)
@@ -726,12 +770,12 @@ test('ridges separate by depth and rejoin when the scroll reverses', async (t) =
       return y(ridges[ridges.length - 1]) - y(ridges[0])
     })
   assert.equal(await spread('.sierra'), 0)
-  await scroll(page, 0.6)
+  await scroll(page, 0.15 * opening)
   assert.ok((await spread('.sierra')) < -60)
   await scroll(page, 0)
   assert.equal(await spread('.sierra'), 0)
 
-  await scroll(page, 1.1)
+  await scroll(page, 0.275 * opening)
   assert.ok((await spread('.mountains')) > 60)
 })
 
@@ -790,7 +834,7 @@ test('Next project visits every project and returns to the first', async (t) => 
   assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - position) < 1)
 })
 
-test('project cards surface in turns, reverse and answer to the keyboard', async (t) => {
+test('project cards surface together, reverse and answer to the keyboard', async (t) => {
   const page = await visit(t, '/', {
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'no-preference',
@@ -812,7 +856,7 @@ test('project cards surface in turns, reverse and answer to the keyboard', async
   assert.equal(await opacity(), 0)
   await at(0.35)
   const [left, middle, right] = await depths()
-  assert.ok(left < middle && middle < right, `${left} ${middle} ${right}`)
+  assert.ok(left > 0 && left === middle && middle === right, `${left} ${middle} ${right}`)
   await at(0.7)
   assert.deepEqual(await depths(), [0, 0, 0])
   assert.equal(await opacity(), 1)
