@@ -67,9 +67,9 @@ const swells = [
   --columns: 3;
   min-height: max(710px, 65.97vw);
   padding: max(6.4vw, var(--bar) + 24px) var(--spacing-gutter) 15.7vw;
-  color: #faf6ee;
+  color: var(--shell);
   /* Start where the dive of Experience ends, and finish in the night of Contact. */
-  background: linear-gradient(var(--deep), #073647 44%, #061d29 77%, var(--color-surface));
+  background: linear-gradient(var(--deep), #073647 44%, var(--abyss) 77%, var(--color-surface));
 }
 /* The water keeps its size when more projects make the section taller. */
 .swell {
@@ -141,6 +141,8 @@ h3 {
   line-height: 1.2;
 }
 button {
+  /* A long project name may take two lines. */
+  white-space: normal;
   text-align: left;
   /* Keep the focused project clear of the fixed menu. */
   scroll-margin-top: calc(var(--bar) + 24px);

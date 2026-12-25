@@ -20,9 +20,9 @@
   --color-light-blue: #aed9e0;
   --color-blue-slate: #5e6472;
   --color-surface: #20211f;
-  --color-charcoal: #1a1a1c;
+  --color-charcoal: #1a1b19;
   --color-paper: #f6f6f1;
-  --color-ink: color-mix(in srgb, var(--color-blue-slate) 45%, var(--color-black));
+  --color-ink: color-mix(in srgb, var(--deep) 75%, var(--color-black));
   --color-accent: color-mix(in srgb, var(--color-icy-aqua) 42%, var(--color-black));
   --shadow-floating: 0 10px 28px --alpha(var(--color-ink) / 14%);
   --shadow-page: 0 35px 60px --alpha(var(--color-ink) / 24%);
@@ -42,6 +42,9 @@
   summary,
   select {
     cursor: pointer;
+  }
+  button {
+    white-space: nowrap;
   }
   :focus-visible {
     outline: 2px solid currentColor;
@@ -64,6 +67,7 @@
   @apply bg-icy-aqua/95 text-ink shadow-floating backdrop-blur-xl;
 }
 @utility pressable {
+  white-space: nowrap;
   transition:
     scale 140ms var(--ease-out),
     background-color 150ms ease;
@@ -72,6 +76,23 @@
       scale: 0.97;
     }
   }
+}
+/* The eye sees where a linear fade starts and stops, so these follow a smooth curve. Set --tone,
+   and --start and --stop when the fade does not fill the box. */
+@utility eased {
+  --reach: calc(var(--stop, 100%) - var(--start, 0%));
+  --rise:
+    transparent var(--start, 0%),
+    --alpha(var(--tone) / 15.6%) calc(var(--start, 0%) + var(--reach) * 0.25),
+    --alpha(var(--tone) / 50%) calc(var(--start, 0%) + var(--reach) * 0.5),
+    --alpha(var(--tone) / 84.4%) calc(var(--start, 0%) + var(--reach) * 0.75),
+    var(--tone) var(--stop, 100%);
+  --fall:
+    var(--tone) var(--start, 0%),
+    --alpha(var(--tone) / 84.4%) calc(var(--start, 0%) + var(--reach) * 0.25),
+    --alpha(var(--tone) / 50%) calc(var(--start, 0%) + var(--reach) * 0.5),
+    --alpha(var(--tone) / 15.6%) calc(var(--start, 0%) + var(--reach) * 0.75),
+    transparent var(--stop, 100%);
 }
 /* Nothing moves with reduced motion, but short fades still explain what changed. */
 @media (prefers-reduced-motion: reduce) {
@@ -94,6 +115,8 @@
   --foam: #e0f1ea;
   --ocean: #93ccbe;
   --deep: #073d4b;
+  --abyss: #061d29;
+  --shell: #faf6ee;
   --signature: linear-gradient(
     90deg,
     var(--sunset),

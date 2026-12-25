@@ -164,6 +164,8 @@ watch(selected, refresh)
   </div>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 .sea {
   position: absolute;
   inset: 0;
@@ -189,12 +191,15 @@ watch(selected, refresh)
   inset: 0;
 }
 .profile::after {
+  @apply eased;
+  --tone: var(--deep);
+  --stop: 88.889%;
   content: '';
   position: absolute;
   inset: 91% 0 -100svh;
   /* Keep the fade inside the original panel and fill below the moving SVGs. */
   border-bottom: 100svh solid var(--deep);
-  background: linear-gradient(transparent, var(--deep) 88.889%) padding-box;
+  background: linear-gradient(var(--rise)) padding-box;
 }
 .depth {
   background: var(--deep);
@@ -216,6 +221,10 @@ watch(selected, refresh)
 }
 /* Use the last crest as the boundary of the light under the surface. */
 .undertow {
+  @apply eased;
+  --tone: black;
+  --start: 30%;
+  --stop: 66%;
   position: absolute;
   inset: calc(var(--crest) + 2%) 0 auto;
   height: 105svh;
@@ -223,7 +232,7 @@ watch(selected, refresh)
   opacity: 0;
   mask:
     url('@/assets/contours/surface2018.svg') center top / 100% 68% no-repeat,
-    linear-gradient(black 30%, transparent 66%);
+    linear-gradient(var(--fall));
   mask-composite: intersect;
   background:
     radial-gradient(ellipse 52% 43% at 18% 0%, #d2f9e9aa, transparent),

@@ -6,6 +6,14 @@ function ease(value: number, start: number, end: number) {
   return t * t * (3 - 2 * t)
 }
 
+// Uncover About from below with a soft edge that spans a quarter of the screen.
+function daylight(horizon: number) {
+  const stops = [0, 0.25, 0.5, 0.75, 1].map(
+    (t) => `rgb(0 0 0 / ${ease(t, 0, 1)}) ${horizon + 25 * t}%`,
+  )
+  return `linear-gradient(to top, ${stops.join(', ')})`
+}
+
 export function useOpening(opening: Readonly<Ref<HTMLElement | null>>) {
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
   let cleanup: (() => void) | undefined
@@ -108,12 +116,7 @@ export function useOpening(opening: Readonly<Ref<HTMLElement | null>>) {
         word.style.opacity = String(ease(p, 0.46, 0.58))
         const horizon = -25 + 125 * ease(p, 0.72, 0.86)
         // The silhouette is a costly mask, so drop it as soon as it has covered Home.
-        scene.style.mask =
-          p > 0.72
-            ? 'linear-gradient(to top, transparent ' + horizon + '%, black ' + (horizon + 25) + '%)'
-            : enter === 1
-              ? 'none'
-              : ''
+        scene.style.mask = p > 0.72 ? daylight(horizon) : enter === 1 ? 'none' : ''
         about.style.setProperty('--biography', String(ease(p, 0.9, 0.98)))
         about.style.setProperty('--portrait', String(ease(p, 0.9, 0.98)))
       }

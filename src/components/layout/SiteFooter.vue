@@ -34,6 +34,8 @@ import { legalLinks, sections } from '@/data/portfolio'
   </footer>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 .vista {
   position: relative;
   isolation: isolate;
@@ -43,17 +45,22 @@ import { legalLinks, sections } from '@/data/portfolio'
   justify-content: space-between;
 }
 .daybreak {
+  @apply eased;
+  --tone: --alpha(var(--sunset) / 62%);
   --horizon: 62%;
   position: absolute;
   inset: 0;
   opacity: 0.55;
   background:
-    radial-gradient(ellipse 46% 40% at 66% var(--horizon), --alpha(var(--sky) / 60%), transparent),
     radial-gradient(
-      ellipse 95% 56% at 62% calc(var(--horizon) + 8%),
-      --alpha(var(--sunset) / 62%),
+      ellipse 46% 40% at 66% var(--horizon),
+      --alpha(var(--sky) / 60%),
+      --alpha(var(--sky) / 51%) 25%,
+      --alpha(var(--sky) / 30%) 50%,
+      --alpha(var(--sky) / 9%) 75%,
       transparent
     ),
+    radial-gradient(ellipse 95% 56% at 62% calc(var(--horizon) + 8%), var(--fall)),
     linear-gradient(transparent 12%, #1d4552 52%, #7d6f68 74%);
 }
 .night {
@@ -99,10 +106,13 @@ import { legalLinks, sections } from '@/data/portfolio'
       --distance: -4svh;
     }
     .night::before {
+      @apply eased;
+      --tone: #245461aa;
+      --stop: 65%;
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(ellipse at 65% 60%, #245461aa, transparent 65%);
+      background: radial-gradient(ellipse at 65% 60%, var(--fall));
       animation: dim var(--smooth) both;
       animation-timeline: --scene;
       animation-range: cover 35svh cover 85svh;
@@ -143,7 +153,7 @@ nav {
   margin-top: auto;
   min-height: 9.33svh;
   padding: 18px var(--spacing-gutter);
-  background: #1a1b19;
+  background: var(--color-charcoal);
   border-top: 1px solid var(--rule);
 }
 nav {

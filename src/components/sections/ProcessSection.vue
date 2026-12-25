@@ -54,6 +54,8 @@ const job = computed(() => experience[selected.value]!)
   </section>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 .crossing {
   --dive-distance: 40svh;
   background: linear-gradient(var(--foam), var(--deep) 60%);
@@ -89,20 +91,26 @@ const job = computed(() => experience[selected.value]!)
   }
   /* The sun travels back through the years above a coast that the swell slowly covers. */
   .shore {
+    @apply eased;
+    --tone: black;
+    --stop: 16%;
     --years: clamp(0, (var(--journey, 0) - 0.0833) / 0.8334, 1);
     display: block;
     position: absolute;
     inset: 36% 0 0;
     overflow: hidden;
-    mask: linear-gradient(transparent, black 16%);
+    mask: linear-gradient(var(--rise));
   }
   .coast {
+    @apply eased;
+    --start: 45%;
+    --stop: 96%;
     position: absolute;
     inset: 8% -14% auto;
     height: 58%;
     opacity: 0.62;
     /* The coast dissolves before its base shows in the troughs. */
-    mask: linear-gradient(black 45%, transparent 96%);
+    mask: linear-gradient(var(--fall));
     --mist: 0.8;
     --mist-color: #e7f2eb;
     --lit: 0.55;
@@ -127,10 +135,14 @@ const job = computed(() => experience[selected.value]!)
     );
   }
   .daystar::before {
+    @apply eased;
+    --tone: --alpha(var(--sky) / 42%);
+    --start: 20%;
+    --stop: 100%;
     content: '';
     position: absolute;
     inset: -130%;
-    background: radial-gradient(closest-side, --alpha(var(--sky) / 42%) 20%, transparent);
+    background: radial-gradient(closest-side, var(--fall));
   }
   .job article {
     opacity: calc(0.4 + var(--calm, 1) * 0.6);
@@ -154,10 +166,12 @@ const job = computed(() => experience[selected.value]!)
   }
 }
 .foam {
+  @apply eased;
+  --tone: var(--foam);
   position: absolute;
   inset: 0 0 66.667%;
   pointer-events: none;
-  background: linear-gradient(var(--foam), transparent);
+  background: linear-gradient(var(--fall));
   opacity: 0;
   --motion: dim;
   --curve: var(--smooth);

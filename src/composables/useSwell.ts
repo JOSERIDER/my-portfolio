@@ -31,9 +31,10 @@ let speed = 0
 function tick(now: number) {
   frame = scenes.size ? requestAnimationFrame(tick) : 0
   const elapsed = Math.min(100, now - previous)
-  // At rest, half the frames are enough for the slow swell.
+  // At rest, fewer frames are enough for the slow swell. Skipping only gaps under 19 ms keeps it
+  // above 24 frames per second on any display, also on those that refresh at 48 Hz.
   const resting = energy < 0.02 && Math.abs(drift) < 0.002
-  if (resting && window.scrollY === position && elapsed < 30) return
+  if (resting && window.scrollY === position && elapsed < 19) return
   previous = now
   const travel = (window.scrollY - position) / window.innerHeight
   position = window.scrollY

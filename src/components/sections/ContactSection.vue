@@ -236,7 +236,7 @@ async function submit() {
   --leave: 150ms;
 }
 .floating-form::backdrop {
-  background: #061d29b8;
+  background: --alpha(var(--abyss) / 72%);
 }
 form {
   row-gap: 22px;

@@ -41,6 +41,8 @@ const ridges = contours.map((contour, i) => ({ ...contour, near: i / (contours.l
   </div>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 /* Scenes set --lit, --shadow and --mist from 0 to 1, and a color for each one. */
 .ridge {
   position: absolute;
@@ -61,15 +63,18 @@ const ridges = contours.map((contour, i) => ({ ...contour, near: i / (contours.l
 }
 /* Fog settles in the valleys between ridges and thins out near the camera. */
 .mist {
+  @apply eased;
   --tone: var(--mist-color, var(--foam));
+  --start: 0%;
+  --stop: 100%;
   position: absolute;
   inset: calc(20% + var(--near) * 26%) -22% auto;
   height: 44%;
   opacity: calc(var(--mist, 0) * (1 - var(--near) * 0.4));
   background:
-    radial-gradient(ellipse 30% 40% at 20% 52%, var(--tone), transparent),
-    radial-gradient(ellipse 36% 30% at 52% 60%, var(--tone), transparent),
-    radial-gradient(ellipse 26% 44% at 82% 46%, var(--tone), transparent);
+    radial-gradient(ellipse 30% 40% at 20% 52%, var(--fall)),
+    radial-gradient(ellipse 36% 30% at 52% 60%, var(--fall)),
+    radial-gradient(ellipse 26% 44% at 82% 46%, var(--fall));
   animation: drift calc(34s + var(--near) * 22s) ease-in-out infinite alternate;
 }
 @keyframes drift {

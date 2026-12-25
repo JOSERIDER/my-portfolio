@@ -66,13 +66,21 @@ function explore(event: MouseEvent) {
   </section>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 .home {
   height: max(100svh, 570px);
-  background: linear-gradient(#20211f, #202524 32%, #304340 51%, #899f96 68%, #061d29);
+  background: linear-gradient(
+    var(--color-surface),
+    #202524 32%,
+    #304340 51%,
+    #899f96 68%,
+    var(--abyss)
+  );
 }
 h1 {
   position: absolute;
-  left: 3.125%;
+  left: var(--spacing-gutter);
   top: 14.44%;
   font-size: min(11.4vw, 18.3svh);
   line-height: 1.04;
@@ -80,7 +88,7 @@ h1 {
 }
 .sierra {
   --lit: 0.5;
-  --shade: #061d29;
+  --shade: var(--abyss);
   --mist: 0.3;
   --mist-color: #d8e2d2;
   top: 40.22%;
@@ -143,10 +151,12 @@ h1 {
   );
 }
 .landscape::after {
+  @apply eased;
+  --tone: var(--color-surface);
   content: '';
   position: absolute;
   inset: 94% 0 0;
-  background: linear-gradient(transparent, var(--color-surface));
+  background: linear-gradient(var(--rise));
 }
 .ocean {
   position: absolute;
@@ -174,7 +184,7 @@ h1 {
 
 .foot {
   position: absolute;
-  inset: auto var(--spacing-gutter) 4.7% 3.125%;
+  inset: auto var(--spacing-gutter) 4.7%;
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -229,7 +239,6 @@ p {
 @media (width<900px) {
   h1 {
     font-size: min(23vw, 15svh);
-    left: 4%;
     line-height: 0.96;
   }
   .sierra {
@@ -249,16 +258,18 @@ p {
     display: grid;
     gap: 8px;
     bottom: 3%;
-    left: var(--spacing-gutter);
     isolation: isolate;
   }
   /* The water darkens behind the text, which reaches the foam on narrow screens. */
   .foot::before {
+    @apply eased;
+    --tone: --alpha(var(--abyss) / 88%);
+    --stop: 56px;
     content: '';
     position: absolute;
     inset: -56px calc(-1 * var(--spacing-gutter)) -3svh;
     z-index: -1;
-    background: linear-gradient(transparent, --alpha(#061d29 / 88%) 56px, var(--color-surface));
+    background: linear-gradient(var(--rise), var(--color-surface));
   }
   p {
     font-size: clamp(18px, 4.7vw, 27px);

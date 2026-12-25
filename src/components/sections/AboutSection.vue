@@ -103,14 +103,19 @@ async function toggle() {
 <style scoped>
 .about {
   display: grid;
-  grid-template-columns: 41.67vw 1fr;
-  gap: 9.18vw;
+  /* The text shares its left edge with the second column of Experience and Contact. */
+  grid-template-columns: 41.67vw 45.4%;
+  justify-content: space-between;
   align-items: start;
   min-height: 65.97vw;
   padding: max(5.49vw, var(--bar) + 12px) var(--spacing-gutter) 6.6vw;
   /* The daylight keeps its place when See more makes the section taller. */
   --day: min(65.97vw, 100%);
-  background: linear-gradient(var(--sand), #faf6ee calc(var(--day) / 2), var(--foam) var(--day));
+  background: linear-gradient(
+    var(--sand),
+    var(--shell) calc(var(--day) / 2),
+    var(--foam) var(--day)
+  );
   color: var(--deep);
 }
 @media (prefers-reduced-motion: no-preference) {

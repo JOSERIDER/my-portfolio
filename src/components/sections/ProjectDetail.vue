@@ -200,7 +200,7 @@ defineExpose({ show })
   display: flex;
 }
 .detail::backdrop {
-  background: --alpha(#061d29 / 60%);
+  background: --alpha(var(--abyss) / 60%);
 }
 .edge {
   flex: none;
@@ -214,7 +214,7 @@ defineExpose({ show })
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: linear-gradient(var(--sand), #faf6ee 50%, var(--foam));
+  background: linear-gradient(var(--sand), var(--shell) 50%, var(--foam));
 }
 header,
 .content {
@@ -258,9 +258,6 @@ kbd {
 }
 h2 {
   overflow-wrap: anywhere;
-}
-h2:focus {
-  outline: none;
 }
 .summary > p {
   margin-top: 24px;
@@ -350,6 +347,8 @@ h4 {
   border-top: 1px solid --alpha(var(--deep) / 25%);
 }
 .next {
+  /* A long project name may take two lines. */
+  white-space: normal;
   text-align: left;
 }
 .name {

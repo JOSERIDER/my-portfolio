@@ -110,7 +110,7 @@ defineExpose({ show })
   overflow: hidden;
 }
 section {
-  border-top: 1px solid var(--color-blue-slate);
+  border-top: 1px solid var(--rule);
   padding-block: 20px;
 }
 .overview {

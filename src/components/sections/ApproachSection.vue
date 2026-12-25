@@ -25,9 +25,17 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
   </section>
 </template>
 <style scoped>
+@reference "../../assets/main.css";
+
 .approach {
   height: clamp(480px, 47.22vw, 90svh);
-  background: linear-gradient(#20211f, #24393c 38%, #547f80 63%, var(--sky) 76%, var(--sand));
+  background: linear-gradient(
+    var(--color-surface),
+    #24393c 38%,
+    #547f80 63%,
+    var(--sky) 76%,
+    var(--sand)
+  );
 }
 .night,
 .sunrise,
@@ -56,29 +64,38 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
   height: 42.69%;
 }
 .landscape::after {
+  @apply eased;
+  --tone: var(--sand);
+  --stop: 97%;
   content: '';
   position: absolute;
   inset: 76.47% 0 0;
-  background: linear-gradient(transparent, var(--sand) 97%);
+  background: linear-gradient(var(--rise));
 }
 .approach h2 {
   position: relative;
   top: 26.91%;
   margin: auto;
   width: fit-content;
-  left: 2.33%;
   text-align: center;
   text-transform: uppercase;
   font-size: 3.6vw;
   line-height: 1.08;
-  --signature: linear-gradient(90deg, #ffa69e, #faf3dd, #b8f2e6, #aed9e0, #929aa2, #979fa6);
+  --signature: linear-gradient(
+    90deg,
+    var(--color-powder-blush),
+    var(--color-vanilla-cream),
+    var(--color-icy-aqua),
+    var(--color-light-blue),
+    #929aa2,
+    #979fa6
+  );
 }
 @media (width<900px) {
   .approach {
     height: max(72svh, 490px);
   }
   .approach h2 {
-    left: 0;
     top: 20%;
     width: 90%;
     font-size: min(8.2vw, 6.3svh);
@@ -205,7 +222,6 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
   }
   .approach h2 {
     top: auto;
-    left: auto;
     white-space: nowrap;
     transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
     transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 0.8));
