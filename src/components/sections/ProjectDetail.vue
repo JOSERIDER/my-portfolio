@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { projects } from '@/data/projects'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { projectId, projects } from '@/data/projects'
 import UiTechnologies from '@/components/ui/UiTechnologies.vue'
 import { projectImage } from '@/utils/projectImages'
 
@@ -9,6 +9,8 @@ const content = useTemplateRef('content')
 const title = useTemplateRef('title')
 // The last project stays rendered while the sheet sinks.
 const selected = ref<number>()
+// The card that opened the sheet takes the focus back.
+let origin = 0
 const project = computed(() => projects[selected.value ?? -1])
 const next = computed(() =>
   projects.length > 1 ? ((selected.value ?? 0) + 1) % projects.length : -1,
@@ -21,17 +23,63 @@ const screens = computed(() =>
   }),
 )
 
-async function show(index: number) {
+async function reveal(index: number) {
   selected.value = index
   await nextTick()
   if (panel.value?.open) {
     title.value?.focus({ preventScroll: true })
     // The sheet stays in place, so a short fade tells that the project changed.
     content.value?.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' })
-  } else panel.value?.showModal()
+  } else {
+    origin = index
+    panel.value?.showModal()
+  }
   content.value?.scrollTo({ top: 0, behavior: 'instant' })
 }
 const close = () => panel.value?.close()
+
+// Each project has an address, so it can be shared and Back closes the sheet.
+const addressed = (hash = location.hash) =>
+  projects.findIndex((item) => '#' + projectId(item) === hash)
+
+function show(index: number) {
+  const address = '#' + projectId(projects[index]!)
+  // Next project takes the place of the last one, so a single Back leaves the sheet.
+  if (panel.value?.open) history.replaceState(history.state, '', address)
+  else history.pushState({ card: true }, '', address)
+  reveal(index)
+}
+function follow() {
+  const index = addressed()
+  if (index < 0) close()
+  else if (!panel.value?.open || index !== selected.value) reveal(index)
+}
+function leave() {
+  // After Back, the address has already changed.
+  if (addressed() < 0) return
+  if (history.state?.card) history.back()
+  else {
+    history.replaceState(null, '', '#proyectos')
+    restoreFocus()
+  }
+}
+function restoreFocus() {
+  const card = document.getElementById(projectId(projects[origin]!))
+  card?.querySelector('button')?.focus({ preventScroll: true })
+}
+// Moving through the history drops the focus after popstate, and hashchange comes next.
+function settle({ oldURL }: HashChangeEvent) {
+  if (addressed() < 0 && addressed(new URL(oldURL).hash) >= 0) restoreFocus()
+}
+onMounted(() => {
+  follow()
+  window.addEventListener('popstate', follow)
+  window.addEventListener('hashchange', settle)
+})
+onUnmounted(() => {
+  window.removeEventListener('popstate', follow)
+  window.removeEventListener('hashchange', settle)
+})
 
 defineExpose({ show })
 </script>
@@ -41,6 +89,7 @@ defineExpose({ show })
     class="detail overlay-panel"
     aria-labelledby="project-title"
     @click.self="close"
+    @close="leave"
     @wheel.stop
     @touchstart.stop
   >

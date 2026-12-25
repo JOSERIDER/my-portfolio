@@ -10,6 +10,9 @@ export interface Project {
   source?: string
 }
 
+/** Anchor of the card. Its address also opens the detail. */
+export const projectId = ({ slug }: Project) => 'proyecto-' + slug
+
 export const projects: Project[] = [
   {
     slug: 'voz-alta',

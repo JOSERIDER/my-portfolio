@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import { projects } from '@/data/projects'
+import { projectId, projects } from '@/data/projects'
 import { projectImage } from '@/utils/projectImages'
 import LivingWave from '@/components/ui/LivingWave.vue'
 import UiTechnologies from '@/components/ui/UiTechnologies.vue'
@@ -37,7 +37,7 @@ const swells = [
       <p class="hint">Select a project to explore</p>
     </div>
     <ul class="list">
-      <li v-for="(project, i) in projects" :key="project.slug">
+      <li v-for="(project, i) in projects" :id="projectId(project)" :key="project.slug">
         <article>
           <div class="picture">
             <div class="crest shoreline"></div>
@@ -96,6 +96,9 @@ const swells = [
   font-size: clamp(16px, 1.46vw, 28px);
   letter-spacing: -0.02em;
   color: var(--foam);
+}
+.list > li {
+  scroll-margin-top: calc(var(--bar) + 24px);
 }
 .list {
   display: grid;

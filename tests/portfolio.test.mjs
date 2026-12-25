@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { URL, URLSearchParams } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
-import { projects } from '../src/data/projects.ts'
+import { projectId, projects } from '../src/data/projects.ts'
 
 const outDir = 'node_modules/.tmp/portfolio-tests'
 let browser
@@ -874,6 +874,7 @@ for (const viewport of [
       for (const image of [card.locator('img'), detail.locator('.preview')])
         await image.evaluate((img) => img.decode())
       await page.keyboard.press('Escape')
+      await page.waitForURL('**/#proyectos')
       await detail.waitFor({ state: 'hidden' })
       assert.ok(await button.evaluate((el) => el === document.activeElement))
     }
@@ -940,6 +941,53 @@ test('Next project visits every project and returns to the first', async (t) => 
   await detail.waitFor({ state: 'hidden' })
   assert.ok(await first.evaluate((el) => el === document.activeElement))
   assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - position) < 1)
+})
+
+test('each project has an address that follows Back, Forward and reload', async (t) => {
+  const page = await visit(t, '/#proyectos', { reducedMotion: 'no-preference' })
+  const detail = page.locator('.detail')
+  const title = detail.getByRole('heading', { level: 2 })
+  const card = page.locator('.projects article button').first()
+  const hash = () => new URL(page.url()).hash
+  const address = (i) => '#' + projectId(projects[i])
+  await card.click()
+  await detail.waitFor()
+  assert.equal(hash(), address(0))
+  const position = await page.evaluate(() => window.scrollY)
+  await detail.locator('.next').click()
+  assert.equal(hash(), address(1))
+  // One step leaves the sheet, however many projects were visited.
+  await page.goBack()
+  await detail.waitFor({ state: 'hidden' })
+  assert.equal(hash(), '#proyectos')
+  assert.ok(await card.evaluate((el) => el === document.activeElement))
+  assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - position) < 1)
+  await page.goForward()
+  await detail.waitFor()
+  assert.equal(await title.innerText(), projects[1].name)
+  await page.reload()
+  await detail.waitFor()
+  assert.equal(await title.innerText(), projects[1].name)
+  await page.keyboard.press('Escape')
+  await page.waitForURL('**/#proyectos')
+  await detail.waitFor({ state: 'hidden' })
+})
+
+test('a shared address opens its project and closes on its card', async (t) => {
+  const page = await visit(t, '/#' + projectId(projects[1]), {
+    splash: true,
+    reducedMotion: 'no-preference',
+  })
+  const detail = page.locator('.detail')
+  await detail.waitFor()
+  assert.equal(await detail.getByRole('heading', { level: 2 }).innerText(), projects[1].name)
+  await detail.getByRole('button', { name: 'Close' }).click()
+  await detail.waitFor({ state: 'hidden' })
+  assert.equal(new URL(page.url()).hash, '#proyectos')
+  const button = page.getByRole('button', { name: projects[1].name })
+  assert.ok(await button.evaluate((el) => el === document.activeElement))
+  const { y } = await button.boundingBox()
+  assert.ok(y > 0 && y < page.viewportSize().height, 'card at ' + y)
 })
 
 test('project cards surface together, reverse and answer to the keyboard', async (t) => {
