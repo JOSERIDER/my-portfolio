@@ -1,159 +1,21 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-const props = defineProps<{ scene: 'home' | 'dawn' | 'dusk' | 'contact' }>()
-// Figma tile origins in the desktop frame, followed by the exported star pattern.
-const tiles = {
-  home: [
-    [1215, 304, 14],
-    [950, 295, 13],
-    [1230, 219, 12],
-    [790, 191, 14],
-    [600, 210, 13],
-    [1220, 90, 13],
-    [1010, 76, 14],
-    [801, 79, 12],
-    [585, 120, 14],
-    [342, 90, 13],
-    [40, 78, 12],
-    [717, 9, 13],
-    [490, 25, 12],
-    [270, 16, 14],
-  ],
-  dusk: [
-    [1230, 890, 18],
-    [1110, 870, 19],
-    [898, 872, 20],
-    [685, 864, 18],
-    [455, 860, 20],
-    [245, 870, 19],
-    [24, 863, 18],
-    [558, 836, 20],
-    [570, 806, 19],
-    [1212, 780, 20],
-    [981, 780, 18],
-    [775, 779, 19],
-    [542, 783, 18],
-    [298, 779, 20],
-  ],
-  contact: [
-    [1230, 546, 18],
-    [1110, 459, 19],
-    [898, 467, 20],
-    [685, 433, 18],
-    [455, 413, 20],
-    [245, 457, 19],
-    [24, 428, 18],
-    [558, 310, 20],
-    [570, 180, 19],
-    [1212, 68, 20],
-    [981, 65, 18],
-    [775, 64, 19],
-    [542, 81, 18],
-    [298, 62, 20],
-    [56, 68, 19],
-  ],
-} as const
-// The sky above the first ridge stays the same from dusk to dawn.
-const patterns = { ...tiles, dawn: tiles.home }
-const assets = import.meta.glob<string>('@/assets/contours/starlight*.svg', {
-  eager: true,
-  import: 'default',
-})
-const field = patterns[props.scene].map(([x, y, id]) => ({
-  left: (x / 1440) * 100 + '%',
-  top: (y / 900) * 100 + '%',
-  src: assets['/src/assets/contours/starlight' + id + '.svg'],
-}))
+import { ref, useTemplateRef } from 'vue'
+import { useShootingStar } from '@/composables/useShootingStar'
+import { useStarRepulsion } from '@/composables/useStarRepulsion'
+import { starsOf, type StarScene } from '@/data/stars'
+
+const props = defineProps<{ scene: StarScene }>()
+const stars = starsOf(props.scene)
 const sky = useTemplateRef('sky')
 
-function enableRepulsion(field: HTMLElement, reducedMotion: MediaQueryList) {
-  const panel = field.parentElement
-  if (!panel) return
-  const particles = Array.from(field.querySelectorAll('i'))
-  const radius = 145
-  let frame = 0
-
-  function reset() {
-    cancelAnimationFrame(frame)
-    for (const star of particles) star.style.translate = ''
-  }
-
-  function move(event: PointerEvent) {
-    if (event.pointerType !== 'mouse' || reducedMotion.matches) return
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => {
-      const bounds = field.getBoundingClientRect()
-      const x = event.clientX - bounds.left
-      const y = event.clientY - bounds.top
-      // Measure from resting positions so displaced stars never chase the cursor.
-      const offsets = particles.map((star) => {
-        const cell = star.parentElement!
-        const dx = cell.offsetLeft + star.offsetLeft + star.offsetWidth / 2 - x
-        const dy = cell.offsetTop + star.offsetTop + star.offsetHeight / 2 - y
-        const distance = Math.hypot(dx, dy)
-        if (distance >= radius) return ''
-        const shift = 58 * (1 - distance / radius) ** 2
-        const angle = Math.atan2(dy, dx)
-        return `${Math.cos(angle) * shift}px ${Math.sin(angle) * shift}px`
-      })
-      particles.forEach((star, index) => {
-        star.style.translate = offsets[index] ?? ''
-      })
-    })
-  }
-
-  panel.addEventListener('pointermove', move)
-  panel.addEventListener('pointerleave', reset)
-  reducedMotion.addEventListener('change', reset)
-  return () => {
-    reset()
-    panel.removeEventListener('pointermove', move)
-    panel.removeEventListener('pointerleave', reset)
-    reducedMotion.removeEventListener('change', reset)
-  }
-}
-
-const shootingStar = ref<{ left: string; top: string; rotate: string }>()
-let starTimer: number
-
-// A rare surprise, and only for someone who can see it.
-function launch(reducedMotion: MediaQueryList) {
-  starTimer = window.setTimeout(
-    () => {
-      launch(reducedMotion)
-      if (!sky.value || document.hidden || reducedMotion.matches) return
-      const { top, bottom } = sky.value.getBoundingClientRect()
-      if (bottom <= 0 || top >= window.innerHeight) return
-      if (getComputedStyle(sky.value).visibility === 'hidden') return
-      const rightward = Math.random() < 0.5
-      const angle = 12 + Math.random() * 28
-      shootingStar.value = {
-        left: (rightward ? 8 : 42) + Math.random() * 50 + '%',
-        top: 5 + Math.random() * 12 + '%',
-        rotate: (rightward ? angle : 180 - angle) + 'deg',
-      }
-    },
-    15_000 + Math.random() * 15_000,
-  )
-}
-let disableRepulsion: (() => void) | undefined
-
-onMounted(() => {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (props.scene === 'dawn' || props.scene === 'dusk') return
-  if (props.scene === 'home' && sky.value)
-    disableRepulsion = enableRepulsion(sky.value, reducedMotion)
-  launch(reducedMotion)
-})
-onUnmounted(() => {
-  window.clearTimeout(starTimer)
-  disableRepulsion?.()
-})
+if (props.scene === 'home') useStarRepulsion(sky)
+const hasShootingStar = props.scene === 'home' || props.scene === 'contact'
+const shootingStar = hasShootingStar ? useShootingStar(sky) : ref()
 </script>
 <template>
   <div ref="sky" class="stars" aria-hidden="true">
-    <span v-for="(tile, i) in field" :key="i" :style="{ left: tile.left, top: tile.top }">
-      <i :style="{ backgroundImage: 'url(' + tile.src + ')' }"></i>
+    <span v-for="({ left, top, src }, i) in stars" :key="i" :style="{ left, top }">
+      <i :style="{ backgroundImage: `url(${src})` }"></i>
     </span>
   </div>
   <div

@@ -1,51 +1,65 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { contactFormEndpoint, contactSocials, email } from '@/data/portfolio'
+import { contactFormEndpoint, contactSocials, emailUrl, profile } from '@/data/portfolio'
 import UiActionPill from '@/components/ui/UiActionPill.vue'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
 
-const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-const name = ref('')
-const address = ref('')
-const message = ref('')
+const dialog = useTemplateRef('dialog')
+const form = useTemplateRef('form')
 const state = ref<'idle' | 'sending' | 'delivered' | 'copied' | 'error'>('idle')
-const form = useTemplateRef<HTMLFormElement>('form')
+const sending = computed(() => state.value === 'sending')
+const locked = computed(() => sending.value || state.value === 'delivered')
 
-const action = computed(() => {
-  if (state.value === 'sending') return 'Working…'
+const messageLabel = contactFormEndpoint ? 'Send a message ↗' : 'Write a message ↗'
+const submitLabel = computed(() => {
+  if (sending.value) return 'Working…'
   if (state.value === 'delivered') return 'Message delivered.'
-  if (contactFormEndpoint) return 'Send message'
-  return 'Copy message'
+  return contactFormEndpoint ? 'Send message' : 'Copy message'
+})
+const status = computed(() => {
+  if (state.value === 'delivered') return 'Thanks for writing. See you on the trail.'
+  if (state.value === 'copied') return 'Copied, but not sent. Paste it into an email or a chat.'
+  if (state.value === 'error')
+    return contactFormEndpoint
+      ? 'I couldn’t confirm that your message arrived.'
+      : 'I couldn’t copy your message. Select the text and copy it yourself.'
+  return contactFormEndpoint ? '' : 'Copy your message to send it in another app.'
 })
 
+async function copyMessage(fields: FormData) {
+  await navigator.clipboard.writeText(
+    `Name: ${fields.get('name')}\nEmail: ${fields.get('email')}\n\n${fields.get('message')}`,
+  )
+}
+
+async function sendMessage(fields: FormData) {
+  const body = new URLSearchParams()
+  fields.forEach((value, key) => body.append(key, String(value).replace(/\r?\n/g, '\r\n')))
+  const response = await fetch(contactFormEndpoint, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body,
+    signal: AbortSignal.timeout(20000),
+  })
+  if (!response.ok) throw new Error('Unconfirmed submission')
+  // A JSON answer can still report a rejection.
+  if (!response.headers.get('content-type')?.includes('application/json')) return
+  const confirmation = await response.json()
+  if (confirmation?.success === false || confirmation?.error) throw new Error('Submission rejected')
+}
+
 async function submit() {
-  if (!form.value || state.value === 'sending' || state.value === 'delivered') return
+  if (!form.value || locked.value) return
+  const fields = new FormData(form.value)
   state.value = 'sending'
   try {
-    if (!contactFormEndpoint) {
-      await navigator.clipboard.writeText(
-        `Name: ${name.value}\nEmail: ${address.value}\n\n${message.value}`,
-      )
+    if (contactFormEndpoint) {
+      await sendMessage(fields)
+      state.value = 'delivered'
+    } else {
+      await copyMessage(fields)
       state.value = 'copied'
-      return
     }
-    const fields = new URLSearchParams()
-    new FormData(form.value).forEach((value, key) =>
-      fields.append(key, String(value).replace(/\r?\n/g, '\r\n')),
-    )
-    const result = await fetch(contactFormEndpoint, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: fields,
-      signal: AbortSignal.timeout(20000),
-    })
-    if (!result.ok) throw new Error('Unconfirmed submission')
-    if (result.headers.get('content-type')?.includes('application/json')) {
-      const confirmation = await result.json()
-      if (confirmation?.success === false || confirmation?.error)
-        throw new Error('Submission rejected')
-    }
-    state.value = 'delivered'
   } catch {
     state.value = 'error'
   }
@@ -55,7 +69,7 @@ async function submit() {
 <template>
   <section aria-label="Contact" class="contact relative">
     <div class="invitation">
-      <span class="micro">Algeciras, Spain</span>
+      <span v-if="profile.location" class="micro">{{ profile.location }}</span>
       <h2 class="signature">Let’s talk.</h2>
       <p>
         Tell me about your project,
@@ -64,16 +78,14 @@ async function submit() {
       </p>
     </div>
     <div class="options">
-      <a v-if="email" class="primary pressable" :href="'mailto:' + email">Email me ↗</a>
+      <a v-if="emailUrl" class="primary pressable" :href="emailUrl">Email me ↗</a>
       <button
-        v-if="!email || contactFormEndpoint"
-        :class="email ? 'message' : 'primary pressable'"
+        v-if="!emailUrl || contactFormEndpoint"
+        :class="{ 'primary pressable': !emailUrl }"
         type="button"
         @click="dialog?.showModal()"
       >
-        {{
-          email ? 'Contact form' : contactFormEndpoint ? 'Send a message ↗' : 'Write a message ↗'
-        }}
+        {{ emailUrl ? 'Contact form' : messageLabel }}
       </button>
       <nav aria-label="Profile links" class="flex flex-wrap gap-8"><UiProfileLinks /></nav>
     </div>
@@ -93,66 +105,45 @@ async function submit() {
       <form
         ref="form"
         class="grid grid-cols-1 desk:grid-cols-2 gap-x-6"
-        :aria-busy="state === 'sending'"
+        :aria-busy="sending"
         @submit.prevent="submit"
         @input="state = 'idle'"
       >
         <label>
           Name
-          <input
-            v-model="name"
-            name="name"
-            required
-            autocomplete="name"
-            :readonly="state === 'sending'"
-          />
+          <input name="name" required maxlength="100" autocomplete="name" :readonly="sending" />
         </label>
         <label>
           Email
           <input
-            v-model="address"
             name="email"
             type="email"
             required
+            maxlength="254"
             autocomplete="email"
-            :readonly="state === 'sending'"
+            :readonly="sending"
           />
         </label>
         <label class="col-span-full">
           Message
           <textarea
-            v-model="message"
             name="message"
             rows="2"
             required
-            :readonly="state === 'sending'"
+            maxlength="5000"
+            :readonly="sending"
           ></textarea>
         </label>
         <div class="col-span-full flex items-center flex-wrap gap-3">
-          <UiActionPill
-            type="submit"
-            class="send"
-            :disabled="state === 'sending' || state === 'delivered'"
-          >
-            {{ action }}
+          <UiActionPill type="submit" class="send" :disabled="locked">
+            {{ submitLabel }}
           </UiActionPill>
           <p class="status font-sans text-sm" role="status">
-            <template v-if="state === 'delivered'">
-              Thanks for writing. See you on the trail.
-            </template>
-            <template v-else-if="state === 'error'">
-              {{
-                contactFormEndpoint
-                  ? 'I couldn’t confirm that your message arrived.'
-                  : 'I couldn’t copy your message. Select the text and copy it yourself.'
-              }}
-              <a v-if="email" :href="'mailto:' + email" class="underline">Email me directly</a>
-            </template>
-            <template v-else-if="state === 'copied'">
-              Copied, but not sent. Paste it into an email or a chat.
-            </template>
-            <template v-else-if="!contactFormEndpoint">
-              Copy your message to send it in another app.
+            <template v-if="status">
+              {{ status }}
+              <a v-if="state === 'error' && emailUrl" :href="emailUrl" class="underline">
+                Email me directly
+              </a>
             </template>
           </p>
         </div>
@@ -163,14 +154,14 @@ async function submit() {
         class="social flex flex-wrap gap-7"
       >
         <a
-          v-for="profile in contactSocials"
-          :key="profile.name"
-          :href="profile.url"
+          v-for="link in contactSocials"
+          :key="link.name"
+          :href="link.url"
           target="_blank"
           rel="noopener noreferrer"
           class="caption inline-flex min-h-11 items-center gap-2 hover:text-icy-aqua"
         >
-          {{ profile.name }}
+          {{ link.name }}
           <span aria-hidden="true" class="text-powder-blush text-lg">↗</span>
         </a>
       </nav>
@@ -192,13 +183,13 @@ async function submit() {
   align-content: start;
 }
 .contact h2 {
-  font-size: clamp(60px, 7vw, 150px);
+  font-size: clamp(3.75rem, 7vw, 9.375rem);
   width: fit-content;
   padding-right: 0.05em;
 }
 .invitation p,
 .options {
-  font-size: clamp(17px, 1.53vw, 30px);
+  font-size: clamp(1.0625rem, 1.53vw, 1.875rem);
   letter-spacing: -0.02em;
   line-height: 1.38;
 }
@@ -210,12 +201,14 @@ async function submit() {
   gap: 21px;
 }
 .primary {
-  font-size: clamp(40px, 3.89vw, 80px);
+  font-size: clamp(2.5rem, 3.89vw, 5rem);
   color: var(--sunset);
   line-height: 1.2;
   letter-spacing: -0.05em;
   font-weight: 500;
   text-align: left;
+  /* Large text settings may need two lines. */
+  white-space: normal;
   /* Reach 44px on narrow screens without moving the text. */
   padding-block: 4px;
   margin-block: -4px;
@@ -252,10 +245,19 @@ label:focus-within {
 }
 input,
 textarea {
-  @apply block w-full min-w-0 bg-transparent border-b border-paper/50 text-paper text-[16px] py-2 rounded-none focus:border-icy-aqua;
+  @apply block w-full min-w-0 bg-transparent border-b border-paper/50 text-paper text-[1rem] py-2 rounded-none focus:border-icy-aqua;
 }
+/* The message grows with its text, and then scrolls. */
 textarea {
+  field-sizing: content;
   resize: none;
+  min-height: calc(2lh + 16px);
+  max-height: 36svh;
+}
+@supports not (field-sizing: content) {
+  textarea {
+    resize: vertical;
+  }
 }
 .send {
   background: var(--sunset);
@@ -284,7 +286,7 @@ textarea {
     margin-top: 12svh;
   }
   .contact h2 {
-    font-size: clamp(44px, 14vw, 90px);
+    font-size: clamp(2.75rem, 14vw, 5.625rem);
   }
   .invitation {
     gap: 16px;
@@ -294,7 +296,7 @@ textarea {
     gap: 16px;
   }
   .primary {
-    font-size: clamp(30px, 8vw, 42px);
+    font-size: clamp(1.875rem, 8vw, 2.625rem);
   }
 }
 </style>

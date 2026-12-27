@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId, useTemplateRef } from 'vue'
 import { useSwell } from '@/composables/useSwell'
+import ContourGradient from './ContourGradient.vue'
 import { drawFoam, drawOutline, readContours, readOutline } from '@/utils/contour'
 
 const props = withDefaults(
@@ -41,18 +42,10 @@ useSwell(wave, ({ phase, strength }) => {
 <template>
   <svg ref="wave" :viewBox="viewBox" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient :id="id" v-bind="gradient">
-        <stop
-          v-for="stop in stops"
-          :key="stop.offset"
-          :offset="stop.offset"
-          :stop-color="stop.color"
-          :stop-opacity="stop.opacity"
-        />
-      </linearGradient>
+      <ContourGradient :id="id" v-bind="gradient" :stops="stops" />
     </defs>
     <path ref="shape" :d="path" :opacity="opacity" :fill="`url(#${id})`" />
-    <template v-if="props.foam">
+    <template v-if="foam">
       <polygon ref="lace" class="spume lace" />
       <polygon ref="crestFoam" class="spume" />
     </template>

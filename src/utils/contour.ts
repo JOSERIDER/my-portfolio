@@ -87,10 +87,38 @@ export function drawOutline(
   return path + text[values.length]!
 }
 
+/** Points along the surface, from left to right. Every third one lies on the curve, and the two in
+ *  between are its handles. */
+export const surfacePoints = ({ floats }: Outline, values: readonly number[]) =>
+  floats.flatMap((at, i) => (at < 0 ? [] : [[values[at]!, values[i]!] as const]))
+
+// Height of the surface at a given x.
+export function crestAt(outline: Outline, values: readonly number[], x: number) {
+  const points = surfacePoints(outline, values)
+  // Four points make a segment of the curve.
+  let first = 0
+  while (first + 6 < points.length && points[first + 3]![0] < x) first += 3
+  const segment = points.slice(first, first + 4)
+  const bezier = (t: number, axis: 0 | 1) =>
+    segment.reduce(
+      (sum, point, i) => sum + [1, 3, 3, 1][i]! * (1 - t) ** (3 - i) * t ** i * point[axis],
+      0,
+    )
+  // Halve the segment until the curve reaches x.
+  let from = 0
+  let to = 1
+  for (let i = 0; i < 16; i++) {
+    const middle = (from + to) / 2
+    if (bezier(middle, 0) < x) from = middle
+    else to = middle
+  }
+  return bezier(from, 1)
+}
+
 // Foam gathers where the swell lifts the surface and tears into patches elsewhere.
 // Returns the points of a polygon that hangs from the crest, `gap` units below it.
 export function drawFoam(
-  { floats }: Outline,
+  outline: Outline,
   values: readonly number[],
   phase: number,
   height: number,
@@ -99,18 +127,14 @@ export function drawFoam(
 ) {
   const crest: string[] = []
   const edge: string[] = []
-  let point = 0
-  for (let i = 0; i < values.length; i++) {
-    const at = floats[i]!
-    // Every third point lies on the curve. The other two are its handles.
-    if (at < 0 || point++ % 3) continue
-    const x = values[at]!
-    const y = values[i]! + swellAt(x, phase, height) + gap
+  surfacePoints(outline, values).forEach(([x, rest], i) => {
+    if (i % 3) return
+    const y = rest + swellAt(x, phase, height) + gap
     const patch =
       0.5 * Math.sin(x * 0.019 + phase * 0.9 + gap) + 0.3 * Math.sin(x * 0.053 - phase * 1.7)
     const thickness = Math.max(0, 0.2 + patch - 0.45 * swellAt(x, phase, 1)) * depth
     crest.push(x.toFixed(1) + ',' + y.toFixed(1))
     edge.push(x.toFixed(1) + ',' + (y + thickness).toFixed(1))
-  }
-  return crest.join(' ') + ' ' + edge.reverse().join(' ')
+  })
+  return [...crest, ...edge.reverse()].join(' ')
 }

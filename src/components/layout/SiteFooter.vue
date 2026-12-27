@@ -3,7 +3,10 @@ import ContactSection from '@/components/sections/ContactSection.vue'
 import SkyParticles from '@/components/ui/SkyParticles.vue'
 import SummitScene from '@/components/ui/SummitScene.vue'
 import UiSocialLinks from '@/components/ui/UiSocialLinks.vue'
-import { legalLinks, sections } from '@/data/portfolio'
+import { legalLinks, menuSections } from '@/data/portfolio'
+
+const links = menuSections().filter(({ id }) => id !== 'contacto')
+const year = new Date().getFullYear()
 </script>
 <template>
   <footer class="panel pinned summit">
@@ -15,12 +18,12 @@ import { legalLinks, sections } from '@/data/portfolio'
       </div>
       <ContactSection />
       <div class="bar micro">
-        <span>© 2026 José Alvarez</span>
-        <UiSocialLinks compact />
+        <span>© {{ year }} José Alvarez</span>
+        <UiSocialLinks />
         <a v-for="link in legalLinks" :key="link.label" :href="link.url">{{ link.label }}</a>
         <nav aria-label="Footer">
           <a
-            v-for="section in sections.slice(2, 5)"
+            v-for="section in links"
             :key="section.id"
             :href="'#' + section.id"
             class="max-desk:hidden"
@@ -168,7 +171,7 @@ a {
   }
   .bar {
     gap: 6px 12px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .bar a {
     padding-block: 14px;

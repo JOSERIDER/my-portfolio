@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useTemplateRef } from 'vue'
 import QuickOverview from './QuickOverview.vue'
 import UiCvLink from '@/components/ui/UiCvLink.vue'
 import { useSiteBar } from '@/composables/useSiteBar'
-import { cvUrl, sections } from '@/data/portfolio'
+import { cvUrl, menuSections, profile } from '@/data/portfolio'
 
-const overview = ref<InstanceType<typeof QuickOverview>>()
-const links = sections.slice(2)
+const overview = useTemplateRef('overview')
+const links = menuSections()
 const { compact, tucked, active } = useSiteBar(links.map(({ id }) => id))
 
 defineExpose({ showOverview: () => overview.value?.show() })
@@ -21,7 +21,7 @@ defineExpose({ showOverview: () => overview.value?.show() })
     >
       JA
     </button>
-    <span class="micro max-desk:hidden">{{ compact ? 'José Alvarez' : 'Algeciras, Spain' }}</span>
+    <span class="micro max-desk:hidden">{{ compact ? 'José Alvarez' : profile.location }}</span>
     <nav aria-label="Sections">
       <a
         v-for="s of links"
@@ -101,7 +101,8 @@ button {
 nav {
   margin-left: auto;
   gap: clamp(20px, 2.6vw, 38px);
-  font-size: 16px;
+  /* Larger text settings grow the links only as far as the bar has room. */
+  font-size: min(1rem, 1.9vw);
   letter-spacing: -0.02em;
 }
 nav a,
@@ -119,7 +120,7 @@ button {
 .cv {
   margin-left: clamp(0px, 1vw, 16px);
   padding: 6px 16px;
-  font-size: 14px;
+  font-size: min(0.875rem, 4.4vw);
   line-height: 24px;
   white-space: nowrap;
 }
@@ -135,7 +136,7 @@ button {
   }
   nav {
     gap: clamp(9px, 3.9vw, 25px);
-    font-size: clamp(12px, 3.6vw, 15px);
+    font-size: clamp(12px, 3.6vw, 0.9375rem);
   }
   .compact {
     gap: 16px;

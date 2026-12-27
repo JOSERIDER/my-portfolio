@@ -1,29 +1,37 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { projectId, projects } from '@/data/projects'
+import UiCross from '@/components/ui/UiCross.vue'
 import UiTechnologies from '@/components/ui/UiTechnologies.vue'
+import { useEventListener } from '@/composables/useEventListener'
 import { projectImage } from '@/utils/projectImages'
 
 const panel = useTemplateRef('panel')
 const content = useTemplateRef('content')
 const title = useTemplateRef('title')
 // The last project stays rendered while the sheet sinks.
-const selected = ref<number>()
+const selected = ref(-1)
 // The card that opened the sheet takes the focus back.
-let origin = 0
-const project = computed(() => projects[selected.value ?? -1])
-const next = computed(() =>
-  projects.length > 1 ? ((selected.value ?? 0) + 1) % projects.length : -1,
-)
-const screens = computed(() =>
-  (['desktop', 'mobile'] as const).flatMap((name) => {
-    const src = project.value && projectImage(project.value.slug, name)
-    const alt = `${project.value?.name} on a ${name === 'mobile' ? 'phone' : 'wide screen'}`
-    return src ? [{ name, src, alt }] : []
-  }),
-)
+let openedFrom = 0
+const project = computed(() => projects[selected.value])
+const nextIndex = computed(() => (selected.value + 1) % projects.length)
+const preview = computed(() => project.value && projectImage(project.value.slug, 'preview'))
+const screens = computed(() => {
+  if (!project.value) return []
+  const { slug, name } = project.value
+  return [
+    { kind: 'desktop', src: projectImage(slug, 'desktop'), alt: `${name} on a wide screen` },
+    { kind: 'mobile', src: projectImage(slug, 'mobile'), alt: `${name} on a phone` },
+  ].filter(({ src }) => src)
+})
 
-async function reveal(index: number) {
+// Each project has an address, so it can be shared and Back closes the sheet.
+const addressOf = (index: number) => '#' + projectId(projects[index]!)
+const indexOf = (hash: string) => projects.findIndex((_, index) => addressOf(index) === hash)
+
+const close = () => panel.value?.close()
+
+async function open(index: number) {
   selected.value = index
   await nextTick()
   if (panel.value?.open) {
@@ -31,55 +39,50 @@ async function reveal(index: number) {
     // The sheet stays in place, so a short fade tells that the project changed.
     content.value?.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' })
   } else {
-    origin = index
+    openedFrom = index
     panel.value?.showModal()
   }
   content.value?.scrollTo({ top: 0, behavior: 'instant' })
 }
-const close = () => panel.value?.close()
 
-// Each project has an address, so it can be shared and Back closes the sheet.
-const addressed = (hash = location.hash) =>
-  projects.findIndex((item) => '#' + projectId(item) === hash)
-
+/** Open a project and give the page its address. */
 function show(index: number) {
-  const address = '#' + projectId(projects[index]!)
   // Next project takes the place of the last one, so a single Back leaves the sheet.
-  if (panel.value?.open) history.replaceState(history.state, '', address)
-  else history.pushState({ card: true }, '', address)
-  reveal(index)
+  if (panel.value?.open) history.replaceState(history.state, '', addressOf(index))
+  else history.pushState({ fromCard: true }, '', addressOf(index))
+  open(index)
 }
-function follow() {
-  const index = addressed()
-  if (index < 0) close()
-  else if (!panel.value?.open || index !== selected.value) reveal(index)
-}
-function leave() {
-  // After Back, the address has already changed.
-  if (addressed() < 0) return
-  if (history.state?.card) history.back()
-  else {
-    history.replaceState(null, '', '#proyectos')
-    restoreFocus()
-  }
-}
-function restoreFocus() {
-  const card = document.getElementById(projectId(projects[origin]!))
+
+function focusCard() {
+  const card = document.getElementById(projectId(projects[openedFrom]!))
   card?.querySelector('button')?.focus({ preventScroll: true })
 }
-// Moving through the history drops the focus after popstate, and hashchange comes next.
-function settle({ oldURL }: HashChangeEvent) {
-  if (addressed() < 0 && addressed(new URL(oldURL).hash) >= 0) restoreFocus()
+
+/** Take the project out of the address once the sheet has closed. */
+function clearAddress() {
+  // After Back, the address has already changed.
+  if (indexOf(location.hash) < 0) return
+  if (history.state?.fromCard) return history.back()
+  history.replaceState(null, '', '#proyectos')
+  focusCard()
 }
-onMounted(() => {
-  follow()
-  window.addEventListener('popstate', follow)
-  window.addEventListener('hashchange', settle)
-})
-onUnmounted(() => {
-  window.removeEventListener('popstate', follow)
-  window.removeEventListener('hashchange', settle)
-})
+
+/** Open or close the sheet to match the address. */
+function followAddress() {
+  const index = indexOf(location.hash)
+  if (index < 0) close()
+  else if (!panel.value?.open || index !== selected.value) open(index)
+}
+
+// Moving through the history drops the focus after popstate, and hashchange comes next.
+function restoreFocus({ oldURL }: HashChangeEvent) {
+  const leftProject = indexOf(new URL(oldURL).hash) >= 0 && indexOf(location.hash) < 0
+  if (leftProject) focusCard()
+}
+
+onMounted(followAddress)
+useEventListener(window, 'popstate', followAddress)
+useEventListener(window, 'hashchange', restoreFocus)
 
 defineExpose({ show })
 </script>
@@ -89,9 +92,7 @@ defineExpose({ show })
     class="detail overlay-panel"
     aria-labelledby="project-title"
     @click.self="close"
-    @close="leave"
-    @wheel.stop
-    @touchstart.stop
+    @close="clearAddress"
   >
     <svg
       class="edge"
@@ -110,9 +111,7 @@ defineExpose({ show })
         <button type="button" class="pressable" autofocus @click="close">
           Close
           <kbd class="micro" aria-hidden="true">Esc</kbd>
-          <svg class="cross" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 2L14 14M14 2L2 14" stroke="currentColor" stroke-width="1.5" />
-          </svg>
+          <UiCross class="cross" />
         </button>
       </header>
       <div v-if="project" ref="content" class="content">
@@ -120,8 +119,10 @@ defineExpose({ show })
           <div class="summary">
             <h2 id="project-title" ref="title" tabindex="-1">{{ project.name }}</h2>
             <p>{{ project.summary }}</p>
-            <h3 class="caption micro">Built with</h3>
-            <UiTechnologies class="technologies" :names="project.technologies" />
+            <template v-if="project.technologies.length">
+              <h3 class="caption micro">Built with</h3>
+              <UiTechnologies class="technologies" :names="project.technologies" />
+            </template>
             <div v-if="project.site || project.source" class="links">
               <a v-if="project.site" :href="project.site" target="_blank" rel="noopener">
                 Visit site
@@ -134,13 +135,14 @@ defineExpose({ show })
             </div>
           </div>
           <img
+            v-if="preview"
             :key="project.slug"
             class="preview shoreline"
-            :src="projectImage(project.slug, 'preview')"
+            :src="preview"
             :alt="'Preview of ' + project.name"
           />
         </div>
-        <div class="works">
+        <div v-if="project.highlights.length" class="works">
           <h3>How it works</h3>
           <div class="highlights">
             <div v-for="highlight in project.highlights" :key="highlight.title">
@@ -151,19 +153,19 @@ defineExpose({ show })
         </div>
         <div v-if="screens.length" class="screens">
           <img
-            v-for="{ name, src, alt } in screens"
+            v-for="{ kind, src, alt } in screens"
             :key="src"
-            :class="name"
+            :class="kind"
             :src="src"
             :alt="alt"
             loading="lazy"
           />
         </div>
         <div class="further">
-          <button v-if="projects[next]" type="button" class="next" @click="show(next)">
+          <button v-if="projects.length > 1" type="button" class="next" @click="show(nextIndex)">
             <span class="micro">Next project</span>
             <span class="name">
-              {{ projects[next]!.name }}
+              {{ projects[nextIndex]!.name }}
               <span aria-hidden="true">→</span>
             </span>
           </button>
@@ -231,7 +233,7 @@ header button {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: -0.02em;
 }
 kbd {
@@ -241,7 +243,6 @@ kbd {
 }
 .cross {
   display: none;
-  width: 16px;
 }
 .content {
   flex: 1;
@@ -249,6 +250,7 @@ kbd {
   padding-block: 8px 44px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 .overview {
   display: grid;
@@ -256,12 +258,9 @@ kbd {
   gap: 4.44vw;
   align-items: start;
 }
-h2 {
-  overflow-wrap: anywhere;
-}
 .summary > p {
   margin-top: 24px;
-  font-size: clamp(18px, 1.6vw, 34px);
+  font-size: clamp(1.125rem, 1.6vw, 2.125rem);
   line-height: 1.38;
   letter-spacing: -0.02em;
 }
@@ -271,7 +270,7 @@ h2 {
 }
 .technologies {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.75;
 }
 .links {
@@ -279,7 +278,7 @@ h2 {
   flex-wrap: wrap;
   gap: 4px 32px;
   margin-top: 22px;
-  font-size: clamp(18px, 1.53vw, 30px);
+  font-size: clamp(1.125rem, 1.53vw, 1.875rem);
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -300,7 +299,7 @@ h2 {
 }
 .works h3,
 .name {
-  font-size: clamp(32px, 3.4vw, 72px);
+  font-size: clamp(2rem, 3.4vw, 4.5rem);
   line-height: 1.1;
 }
 .highlights {
@@ -308,14 +307,14 @@ h2 {
   gap: clamp(28px, 3vw, 60px);
 }
 h4 {
-  font-size: clamp(22px, 2.05vw, 44px);
+  font-size: clamp(1.375rem, 2.05vw, 2.75rem);
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.04em;
 }
 .highlights p {
   margin-top: 10px;
-  font-size: clamp(17px, 1.46vw, 30px);
+  font-size: clamp(1.0625rem, 1.46vw, 1.875rem);
   line-height: 1.4;
   letter-spacing: -0.02em;
 }
@@ -339,6 +338,7 @@ h4 {
 }
 .further {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;

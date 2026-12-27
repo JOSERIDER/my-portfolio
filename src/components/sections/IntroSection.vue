@@ -3,7 +3,8 @@ import SkyParticles from '@/components/ui/SkyParticles.vue'
 import LivingWave from '@/components/ui/LivingWave.vue'
 import RidgeLayers from '@/components/ui/RidgeLayers.vue'
 import UiCvLink from '@/components/ui/UiCvLink.vue'
-import { cvUrl, profile } from '@/data/portfolio'
+import { reducedMotion } from '@/utils/reducedMotion'
+import { cvUrl, experience, experienceYears, profile } from '@/data/portfolio'
 import sierra from '@/assets/contours/sierraLastLight.svg?raw'
 import horizon from '@/assets/contours/horizon.svg?raw'
 import firstCurrent from '@/assets/contours/firstCurrent.svg?raw'
@@ -12,11 +13,13 @@ import foreshore from '@/assets/contours/foreshore.svg?raw'
 
 defineEmits<{ overview: [] }>()
 
-const stack = profile.technologies.slice(0, 2).join(' & ')
+const stack = [profile.technologies.slice(0, 2).join(' & '), experienceYears()]
+  .filter(Boolean)
+  .join(' · ')
 
 // Links jump to their section. This one plays the first scene, unless the keyboard follows it.
 function explore(event: MouseEvent) {
-  if (!event.detail || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!event.detail || reducedMotion.matches) return
   event.preventDefault()
   history.pushState(null, '', '#enfoque')
   document.getElementById('enfoque')?.scrollIntoView({ behavior: 'smooth' })
@@ -49,10 +52,17 @@ function explore(event: MouseEvent) {
     <div class="foot">
       <div>
         <p>{{ profile.role }}</p>
-        <p class="stack">{{ stack }} · {{ profile.years }} years</p>
+        <p v-if="stack" class="stack">{{ stack }}</p>
         <div class="actions">
           <UiCvLink v-if="cvUrl" class="action pressable" />
-          <a href="#proceso" class="action pressable" :class="{ quiet: cvUrl }">View experience</a>
+          <a
+            v-if="experience.length"
+            href="#proceso"
+            class="action pressable"
+            :class="{ quiet: cvUrl }"
+          >
+            View experience
+          </a>
           <button type="button" class="action quiet pressable" @click="$emit('overview')">
             Quick overview
           </button>
@@ -162,6 +172,7 @@ h1 {
   position: absolute;
   inset: 0;
   transform-origin: bottom;
+  --crest-foam: #cfe9df;
 }
 .ocean .layer {
   bottom: -3.34%;
@@ -190,13 +201,13 @@ h1 {
   justify-content: space-between;
 }
 p {
-  font-size: clamp(23px, 2.15vw, 43px);
+  font-size: clamp(1.4375rem, 2.15vw, 2.6875rem);
   letter-spacing: -0.036em;
   line-height: 1.2;
 }
 .stack {
   margin-top: 0.25em;
-  font-size: clamp(17px, 1.46vw, 29px);
+  font-size: clamp(1.0625rem, 1.46vw, 1.8125rem);
   letter-spacing: -0.02em;
   color: var(--foam);
 }
@@ -213,7 +224,7 @@ p {
   background: var(--sunset);
   color: var(--color-charcoal);
   font-weight: 500;
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 .action:focus-visible {
   outline-color: var(--color-paper);
@@ -227,14 +238,28 @@ p {
   display: flex;
   align-items: center;
   gap: 20px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: 44px;
 }
-.ocean {
-  --crest-foam: #cfe9df;
-}
 .explore span {
-  font: 34px var(--font-sans);
+  font: 2.125rem var(--font-sans);
+}
+@media (width<56.25rem) {
+  .foot {
+    isolation: isolate;
+  }
+  /* The water darkens behind the text, which reaches the foam on narrow
+     screens. In rem, so that it also covers the taller text of large text settings. */
+  .foot::before {
+    @apply eased;
+    --tone: --alpha(var(--abyss) / 88%);
+    --stop: 56px;
+    content: '';
+    position: absolute;
+    inset: -56px calc(-1 * var(--spacing-gutter)) calc(-1 * var(--floor, 4.7svh));
+    z-index: -1;
+    background: linear-gradient(var(--rise), var(--color-surface));
+  }
 }
 @media (width<900px) {
   h1 {
@@ -258,24 +283,13 @@ p {
     display: grid;
     gap: 8px;
     bottom: 3%;
-    isolation: isolate;
-  }
-  /* The water darkens behind the text, which reaches the foam on narrow screens. */
-  .foot::before {
-    @apply eased;
-    --tone: --alpha(var(--abyss) / 88%);
-    --stop: 56px;
-    content: '';
-    position: absolute;
-    inset: -56px calc(-1 * var(--spacing-gutter)) -3svh;
-    z-index: -1;
-    background: linear-gradient(var(--rise), var(--color-surface));
+    --floor: 3svh;
   }
   p {
-    font-size: clamp(18px, 4.7vw, 27px);
+    font-size: clamp(1.125rem, 4.7vw, 1.6875rem);
   }
   .stack {
-    font-size: clamp(15px, 3.9vw, 22px);
+    font-size: clamp(0.9375rem, 3.9vw, 1.375rem);
   }
   .actions {
     gap: 8px;
@@ -284,11 +298,11 @@ p {
     padding-inline: 16px;
   }
   .explore {
-    font-size: 11px;
+    font-size: 0.6875rem;
     gap: 10px;
   }
   .explore span {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
 }
 </style>

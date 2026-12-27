@@ -11,9 +11,6 @@ ul {
   display: flex;
   flex-wrap: wrap;
 }
-li {
-  white-space: nowrap;
-}
 li:not(:last-child)::after {
   content: '/';
   /* Leave the separator out of the text that screen readers announce. */

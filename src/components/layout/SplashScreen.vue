@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useEventListener } from '@/composables/useEventListener'
+import { reducedMotion } from '@/utils/reducedMotion'
 
 // Links to a section and visitors who prefer reduced motion go straight to the content.
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const visible = ref(!window.location.hash && !reducedMotion.matches && !welcomed())
 
 // Greet once per session. Browsers that block storage throw, and greet on every visit.
@@ -18,14 +19,8 @@ function welcomed() {
 
 const dismiss = () => (visible.value = false)
 
-onMounted(() => {
-  window.addEventListener('keydown', dismiss)
-  reducedMotion.addEventListener('change', dismiss)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', dismiss)
-  reducedMotion.removeEventListener('change', dismiss)
-})
+useEventListener(window, 'keydown', dismiss)
+useEventListener(reducedMotion, 'change', dismiss)
 </script>
 <template>
   <Transition name="splash">

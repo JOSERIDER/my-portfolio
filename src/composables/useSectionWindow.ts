@@ -1,5 +1,6 @@
-import { onMounted, onUnmounted } from 'vue'
 import { sections } from '@/data/portfolio'
+import { reducedMotion } from '@/utils/reducedMotion'
+import { useEventListener } from './useEventListener'
 
 // Scroll to explore plays the opening scene instead, so its section is not here.
 const targets = new Set<string>(
@@ -27,8 +28,6 @@ function grow(): Keyframe[] {
 
 /** Links to a section open it in a window that grows over the current view. */
 export function useSectionWindow() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-
   function open(event: MouseEvent) {
     if (event.defaultPrevented || event.button) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -52,6 +51,5 @@ export function useSectionWindow() {
     )
   }
 
-  onMounted(() => document.addEventListener('click', open))
-  onUnmounted(() => document.removeEventListener('click', open))
+  useEventListener(document, 'click', open)
 }

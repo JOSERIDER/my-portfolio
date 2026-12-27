@@ -12,6 +12,11 @@ import frontSwell from '@/assets/contours/frontSwell.svg?raw'
 import frontLight from '@/assets/contours/reflectedLight1.svg?raw'
 
 const detail = useTemplateRef('detail')
+const cards = projects.map((project) => ({
+  ...project,
+  id: projectId(project),
+  preview: projectImage(project.slug, 'preview'),
+}))
 const swells = [
   { name: 'back', layers: [backSwell, backLight], height: 6, offset: 0 },
   { name: 'front', layers: [frontSwell, frontLight], height: 9, offset: 1.3 },
@@ -37,13 +42,14 @@ const swells = [
       <p class="hint">Pick one to see how it works</p>
     </div>
     <ul class="list">
-      <li v-for="(project, i) in projects" :id="projectId(project)" :key="project.slug">
+      <li v-for="(project, i) in cards" :id="project.id" :key="project.slug">
         <article>
           <div class="picture">
             <div class="crest shoreline"></div>
             <img
+              v-if="project.preview"
               class="shoreline"
-              :src="projectImage(project.slug, 'preview')"
+              :src="project.preview"
               alt=""
               loading="lazy"
             />
@@ -93,7 +99,7 @@ const swells = [
 }
 .hint {
   margin-top: 1.7vw;
-  font-size: clamp(16px, 1.46vw, 28px);
+  font-size: clamp(1rem, 1.46vw, 1.75rem);
   letter-spacing: -0.02em;
   color: var(--foam);
 }
@@ -108,6 +114,7 @@ const swells = [
 }
 article {
   position: relative;
+  overflow-wrap: anywhere;
 }
 .picture {
   position: relative;
@@ -137,7 +144,7 @@ h3 {
   justify-content: space-between;
   gap: 16px;
   margin-top: clamp(20px, 1.8vw, 40px);
-  font-size: clamp(26px, 2.15vw, 46px);
+  font-size: clamp(1.625rem, 2.15vw, 2.875rem);
   line-height: 1.2;
 }
 button {
@@ -167,14 +174,14 @@ button:focus-visible::after {
 }
 article p {
   margin-top: 0.5em;
-  font-size: clamp(16px, 1.25vw, 26px);
+  font-size: clamp(1rem, 1.25vw, 1.625rem);
   line-height: 1.4;
   letter-spacing: -0.02em;
   color: var(--foam);
 }
 .technologies {
   margin-top: 1em;
-  font-size: clamp(12px, 0.83vw, 17px);
+  font-size: clamp(0.75rem, 0.83vw, 1.0625rem);
   color: var(--ocean);
 }
 article:has(button:focus-visible) .crest {

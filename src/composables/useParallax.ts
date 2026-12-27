@@ -1,57 +1,54 @@
 import { onMounted, onUnmounted } from 'vue'
-
-export const clampProgress = (value: number) => Math.min(1, Math.max(0, value))
+import { setCssVars } from '@/utils/cssVars'
+import { clamp } from '@/utils/math'
+import { reducedMotion } from '@/utils/reducedMotion'
+import { useEventListener } from './useEventListener'
+import { useResizeObserver } from './useResizeObserver'
 
 // Move the panels from JavaScript in browsers without CSS view timelines.
 // Cache document coordinates. A scroll frame only reads the scroll offset.
 export function useParallax() {
   if (CSS.supports('(animation-timeline: view()) and (animation-range: entry-crossing)')) return
-  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
-  let scenes: Array<() => void> = []
+  let updates: Array<() => void> = []
   let frame = 0
 
   function paint() {
     frame = 0
-    for (const update of scenes) update()
+    for (const update of updates) update()
   }
 
   function schedule() {
-    if (!frame && motion.matches) frame = requestAnimationFrame(paint)
+    if (!frame && !reducedMotion.matches) frame = requestAnimationFrame(paint)
   }
 
-  const observer = new ResizeObserver(measure)
+  function follow(panel: HTMLElement) {
+    const viewport = window.innerHeight
+    const bounds = panel.getBoundingClientRect()
+    const top = bounds.top + window.scrollY
+    const pinned = panel.classList.contains('pinned')
+    const run = Math.max(1, bounds.height - viewport)
+    let previous = -1
+    return () => {
+      const travelled = window.scrollY - top
+      const pass = clamp((travelled + viewport) / (viewport + bounds.height))
+      if (previous === pass) return
+      previous = pass
+      setCssVars(panel, { '--pass': pass })
+      if (pinned) setCssVars(panel, { '--pin': clamp(travelled / run) })
+    }
+  }
+
+  const panels = () => document.querySelectorAll<HTMLElement>('.panel')
+
   function measure() {
-    const height = window.innerHeight
-    scenes = Array.from(document.querySelectorAll<HTMLElement>('.panel'), (panel) => {
-      const bounds = panel.getBoundingClientRect()
-      const top = bounds.top + window.scrollY
-      const pinned = panel.classList.contains('pinned')
-      const run = Math.max(1, bounds.height - height)
-      let previous = -1
-      return () => {
-        const y = window.scrollY - top
-        const progress = clampProgress((y + height) / (height + bounds.height))
-        if (previous === progress) return
-        previous = progress
-        panel.style.setProperty('--pass', String(progress))
-        if (pinned) panel.style.setProperty('--pin', String(clampProgress(y / run)))
-      }
-    })
-    if (motion.matches) paint()
+    updates = Array.from(panels(), follow)
+    if (!reducedMotion.matches) paint()
   }
 
-  onMounted(() => {
-    document.querySelectorAll('.panel').forEach((panel) => observer.observe(panel))
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', measure)
-    motion.addEventListener('change', measure)
-    measure()
-  })
-  onUnmounted(() => {
-    cancelAnimationFrame(frame)
-    observer.disconnect()
-    window.removeEventListener('scroll', schedule)
-    window.removeEventListener('resize', measure)
-    motion.removeEventListener('change', measure)
-  })
+  useResizeObserver(panels, measure)
+  useEventListener(window, 'scroll', schedule)
+  useEventListener(window, 'resize', measure)
+  useEventListener(reducedMotion, 'change', measure)
+  onMounted(measure)
+  onUnmounted(() => cancelAnimationFrame(frame))
 }

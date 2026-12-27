@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
-import { experience, profile } from '@/data/portfolio'
+import { experienceYears, jobs, profile } from '@/data/portfolio'
+import { plural } from '@/utils/plural'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
+
+const years = experienceYears()
+const companyCount = new Set(jobs().map(({ company }) => company)).size
 const outdoors = ref(false)
-const companyCount = new Set(experience.filter((job) => !job.education).map((job) => job.company))
-  .size
 const open = ref(false)
 const more = useTemplateRef('more')
 
@@ -86,14 +88,14 @@ async function toggle() {
         See {{ open ? 'less' : 'more' }}
         <span aria-hidden="true">{{ open ? '−' : '+' }}</span>
       </button>
-      <div class="stats micro">
-        <span>
+      <div v-if="years || companyCount" class="stats micro">
+        <span v-if="years">
           <b>{{ profile.years }}</b>
-          years
+          {{ plural(profile.years, 'year') }}
         </span>
-        <span>
+        <span v-if="companyCount">
           <b>{{ companyCount }}</b>
-          companies
+          {{ plural(companyCount, 'company', 'companies') }}
         </span>
       </div>
       <div class="links micro"><UiProfileLinks /></div>
@@ -238,7 +240,7 @@ img {
 }
 .bio {
   margin-top: 6.04vw;
-  font-size: clamp(16px, 1.35vw, 27px);
+  font-size: clamp(1rem, 1.35vw, 1.6875rem);
   line-height: 1.45;
   letter-spacing: -0.043em;
   color: #145366;
@@ -281,7 +283,7 @@ p + p {
 }
 h3 {
   padding-top: 2.08vw;
-  font-size: clamp(22px, 1.94vw, 40px);
+  font-size: clamp(1.375rem, 1.94vw, 2.5rem);
   line-height: 1.2;
   color: var(--deep);
 }
@@ -293,7 +295,7 @@ h3 + p,
   display: block;
   min-height: 44px;
   margin: 0.35vw 0 2.5vw;
-  font: 15px/1.2 var(--font-mono);
+  font: 0.9375rem/1.2 var(--font-mono);
   letter-spacing: 0.02em;
   color: var(--deep);
 }
@@ -304,12 +306,12 @@ h3 + p,
 }
 b {
   display: block;
-  font: 500 clamp(30px, 2.5vw, 48px)/1.25 var(--font-sans);
+  font: 500 clamp(1.875rem, 2.5vw, 3rem)/1.25 var(--font-sans);
   color: var(--deep);
 }
 .links {
   margin-top: 1.25vw;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--deep);
 }
 @media (width<900px) {
@@ -332,7 +334,7 @@ b {
   }
   .bio {
     margin-top: 0;
-    font-size: 17px;
+    font-size: 1.0625rem;
     letter-spacing: -0.02em;
   }
   h2,
@@ -358,7 +360,7 @@ b {
     gap: 30px;
   }
   .links {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

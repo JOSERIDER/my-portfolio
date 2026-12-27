@@ -1,4 +1,7 @@
-export const email = import.meta.env.VITE_CONTACT_EMAIL || ''
+import { plural } from '@/utils/plural'
+
+const email = import.meta.env.VITE_CONTACT_EMAIL
+export const emailUrl = email ? 'mailto:' + email : undefined
 export const contactFormEndpoint = import.meta.env.VITE_CONTACT_FORM_ENDPOINT || ''
 
 export const linkedInUrl = import.meta.env.VITE_LINKEDIN_URL
@@ -18,8 +21,8 @@ export const profiles = [
 export const contactSocials = profiles.filter((link) => link.url)
 
 export const socials = [
-  { name: 'Instagram', icon: '◎', url: import.meta.env.VITE_INSTAGRAM_URL },
-  { name: 'TikTok', icon: '♪', url: import.meta.env.VITE_TIKTOK_URL },
+  { name: 'Instagram', url: import.meta.env.VITE_INSTAGRAM_URL },
+  { name: 'TikTok', url: import.meta.env.VITE_TIKTOK_URL },
 ].filter((link) => link.url)
 
 export const legalLinks = [
@@ -92,3 +95,14 @@ export const experience: {
     description: 'This is where I learned to code and to build apps for different platforms.',
   },
 ]
+
+/** "5+ years", or nothing before the first one. */
+export const experienceYears = () =>
+  Number(profile.years) === 0 ? '' : `${profile.years} ${plural(profile.years, 'year')}`
+
+/** The experience without the studies. */
+export const jobs = () => experience.filter(({ education }) => !education)
+
+/** Sections from About to Contact. Experience leaves the menus while it has no entries. */
+export const menuSections = () =>
+  sections.slice(2).filter(({ id }) => id !== 'proceso' || experience.length > 0)

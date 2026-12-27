@@ -19,7 +19,7 @@ Declare shared styles in the base class and override only the properties that va
   --sky-gradient: linear-gradient(#0b192e, #ffb490);
   background:
     var(--sky-gradient),
-    url('@/assets/hero/portada-nubes.webp') center/cover;
+    url('@/assets/contours/sierraLastLight.svg') center/cover;
 }
 
 .sunrise .sky {
@@ -33,13 +33,13 @@ Declare shared styles in the base class and override only the properties that va
 .sky {
   background:
     linear-gradient(#0b192e, #ffb490),
-    url('@/assets/hero/portada-nubes.webp') center/cover;
+    url('@/assets/contours/sierraLastLight.svg') center/cover;
 }
 
 .sunrise .sky {
   background:
     linear-gradient(#193754, #ffbf97),
-    url('@/assets/hero/portada-nubes.webp') center/cover;
+    url('@/assets/contours/sierraLastLight.svg') center/cover;
 }
 ```
 

@@ -8,7 +8,7 @@ import { getWave } from '@/data/waves'
 import { useCareerScroll } from '@/composables/useCareerScroll'
 
 const track = useTemplateRef('track')
-const finalCrest = getWave(experience[experience.length - 1]!.period).wave.tops[0]!
+const finalCrest = getWave(experience.at(-1)!.period).tops[0]!
 const { selected, position, choose } = useCareerScroll(track, experience.length, finalCrest)
 const job = computed(() => experience[selected.value]!)
 </script>
@@ -191,7 +191,7 @@ const job = computed(() => experience[selected.value]!)
 }
 .hint {
   margin-top: 2.4vw;
-  font-size: clamp(16px, 1.46vw, 28px);
+  font-size: clamp(1rem, 1.46vw, 1.75rem);
   letter-spacing: -0.02em;
 }
 .job {
@@ -200,12 +200,13 @@ const job = computed(() => experience[selected.value]!)
 article {
   display: grid;
   gap: clamp(9px, 0.9vw, 22px);
-  font-size: clamp(17px, 1.6vw, 32px);
+  font-size: clamp(1.0625rem, 1.6vw, 2rem);
   line-height: 1.35;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .micro {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 h3 {
   font-size: 4.17vw;
@@ -215,7 +216,7 @@ h3.long {
   font-size: 3.1vw;
 }
 article p:last-child {
-  font-size: clamp(16px, 1.46vw, 30px);
+  font-size: clamp(1rem, 1.46vw, 1.875rem);
 }
 @media (width<900px) {
   .career {
@@ -234,13 +235,13 @@ article p:last-child {
     position: absolute;
     top: 100%;
     margin-top: 12px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   h3 {
-    font-size: clamp(34px, 8vw, 48px);
+    font-size: clamp(2.125rem, 8vw, 3rem);
   }
   h3.long {
-    font-size: clamp(20px, 6.4vw, 43px);
+    font-size: clamp(1.25rem, 6.4vw, 2.6875rem);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (width < 900px) {
@@ -278,11 +279,11 @@ article p:last-child {
     font-size: min(3.1vw, 5svh);
   }
   .job article {
-    font-size: clamp(16px, 2.4svh, 26px);
+    font-size: clamp(1rem, 2.4svh, 1.625rem);
     gap: 1svh;
   }
   .job article p:last-child {
-    font-size: clamp(15px, 2.2svh, 24px);
+    font-size: clamp(0.9375rem, 2.2svh, 1.5rem);
   }
 }
 </style>

@@ -1,8 +1,7 @@
-import { readContours, readOutline } from './contour'
+import { readContours, readOutline, surfacePoints } from './contour'
+import { lerp } from './math'
 
 export interface Shape {
-  /** Anchor and control points of the crest, as alternating x and y values. */
-  crest: number[]
   outline: Path2D
   width: number
   height: number
@@ -19,14 +18,12 @@ export function readShapes(source: string): Shape[] {
   const { viewBox, contours } = readContours(source)
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   return contours.map(({ path, opacity, gradient, stops }) => {
-    const { values, floats } = readOutline(path)
-    const crest = values.flatMap((y, i) => (floats[i]! < 0 ? [] : [values[floats[i]!]!, y]))
+    const outline = readOutline(path)
     return {
-      crest,
       outline: new Path2D(path),
       width,
       height,
-      peak: Math.min(...crest.filter((_, i) => i % 2)),
+      peak: Math.min(...surfacePoints(outline, outline.values).map(([, y]) => y)),
       from: [Number(gradient.x1 ?? 0), Number(gradient.y1 ?? 0)],
       to: [Number(gradient.x2 ?? 0), Number(gradient.y2 ?? height)],
       opacity: Number(opacity),
@@ -41,25 +38,29 @@ export function readShapes(source: string): Shape[] {
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
-/** Blend two hexadecimal colors and apply an opacity. */
-export function tint(color: string, other = color, amount = 0, opacity = 1) {
+/** Apply an opacity to a hexadecimal color. */
+export const fade = (color: string, opacity: number) =>
+  `rgb(${channels(color).join(' ')} / ${opacity})`
+
+/** Blend two hexadecimal colors. */
+function blend(color: string, other: string, amount: number) {
   const target = channels(other)
-  const mixed = channels(color).map((value, i) => Math.round(value + (target[i]! - value) * amount))
-  return `rgb(${mixed.join(' ')} / ${opacity})`
+  const mixed = channels(color).map((value, i) => Math.round(lerp(value, target[i]!, amount)))
+  return '#' + mixed.map((value) => value.toString(16).padStart(2, '0')).join('')
 }
 
 /** The exported gradient of a shape, blended with a shade. */
 export function shadeShape(
   context: CanvasRenderingContext2D,
   { from, to, stops, opacity }: Shape,
-  shade?: string,
-  amount = 0,
+  shade: string,
+  amount: number,
 ) {
   const gradient = context.createLinearGradient(...from, ...to)
   for (const stop of stops)
     gradient.addColorStop(
       stop.offset,
-      tint(stop.color, shade ?? stop.color, amount, stop.opacity * opacity),
+      fade(blend(stop.color, shade, amount), stop.opacity * opacity),
     )
   return gradient
 }
@@ -73,9 +74,9 @@ export function lightShape(context: CanvasRenderingContext2D, shape: Shape, colo
     shape.width * 0.55,
     fall,
   )
-  gradient.addColorStop(0, tint(color))
-  gradient.addColorStop(0.35, tint(color, color, 0, 0.42))
-  gradient.addColorStop(1, tint(color, color, 0, 0))
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(0.35, fade(color, 0.42))
+  gradient.addColorStop(1, fade(color, 0))
   return gradient
 }
 
@@ -94,12 +95,12 @@ function createTexture(
 }
 
 /** A soft round glow that fades from the center. */
-export function createGlow(color: string, core = color) {
+export function createGlow(color: string) {
   return createTexture(64, 64, (context) => {
     const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32)
-    gradient.addColorStop(0, core)
-    gradient.addColorStop(0.18, tint(color, color, 0, 0.8))
-    gradient.addColorStop(1, tint(color, color, 0, 0))
+    gradient.addColorStop(0, color)
+    gradient.addColorStop(0.18, fade(color, 0.8))
+    gradient.addColorStop(1, fade(color, 0))
     context.fillStyle = gradient
     context.fillRect(0, 0, 64, 64)
   })
@@ -126,24 +127,18 @@ export function createRays(color: string) {
       [450, 50],
     ] as const) {
       const beam = context.createLinearGradient(x, 0, x + size, 0)
-      beam.addColorStop(0, tint(color, color, 0, 0))
-      beam.addColorStop(0.5, tint(color, color, 0, 0.16))
-      beam.addColorStop(1, tint(color, color, 0, 0))
+      beam.addColorStop(0, fade(color, 0))
+      beam.addColorStop(0.5, fade(color, 0.16))
+      beam.addColorStop(1, fade(color, 0))
       context.fillStyle = beam
       context.fillRect(x, 0, size, 256)
     }
-    const fade = context.createLinearGradient(0, 0, 0, 256)
-    fade.addColorStop(0, 'transparent')
-    fade.addColorStop(0.25, 'black')
-    fade.addColorStop(0.95, 'transparent')
+    const veil = context.createLinearGradient(0, 0, 0, 256)
+    veil.addColorStop(0, 'transparent')
+    veil.addColorStop(0.25, 'black')
+    veil.addColorStop(0.95, 'transparent')
     context.globalCompositeOperation = 'destination-in'
-    context.fillStyle = fade
+    context.fillStyle = veil
     context.fillRect(0, 0, 512, 256)
   })
-}
-
-export const clamp = (value: number) => Math.min(1, Math.max(0, value))
-export const smooth = (value: number) => {
-  const t = clamp(value)
-  return t * t * (3 - 2 * t)
 }

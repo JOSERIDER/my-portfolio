@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import ContourGradient from '@/components/ui/ContourGradient.vue'
+import { useResizeObserver } from '@/composables/useResizeObserver'
 import { useSwell } from '@/composables/useSwell'
 import { experience } from '@/data/portfolio'
 import { getWave } from '@/data/waves'
-import { drawFoam, drawOutline, readContours, readOutline, swellAt } from '@/utils/contour'
+import { crestAt, drawFoam, drawOutline, readContours, readOutline, swellAt } from '@/utils/contour'
+import { clamp, lerp } from '@/utils/math'
+
+/** The numbers behind the scene: those of the path of each layer, and the top of each layer. */
+interface Shape {
+  outlines: number[][]
+  tops: number[]
+}
 
 const props = defineProps<{
   /** Place in the journey, where whole numbers are milestones. */
@@ -11,93 +20,107 @@ const props = defineProps<{
 }>()
 
 const selected = defineModel<number>({ required: true })
+const artboard = { width: 1440, height: 1010 }
 const layers = ['distantShelf', 'surface', 'fold', 'swell', 'current', 'shelf']
 const pictures = import.meta.glob<string>('@/assets/contours/*20??.svg', {
   eager: true,
   query: '?raw',
   import: 'default',
 })
-// All exported contours use matching cubic segments, so every number in a path
-// can travel towards the same number in the next year's path.
+
+const lastStop = experience.length - 1
 const stops = experience.map((job, index) => {
-  const { year, artwork, wave } = getWave(job.period)
-  return {
-    job,
-    year,
-    wave,
-    x: 1240 - (index / Math.max(1, experience.length - 1)) * 1040,
-    contours: layers.map((layer) => {
-      const source = pictures['/src/assets/contours/' + layer + artwork + '.svg']!
-      const { path, stops: colors } = readContours(source).contours[0]!
-      return { colors, outline: readOutline(path) }
-    }),
-  }
+  const { year, artwork, tops } = getWave(job.period)
+  const contours = layers.map((layer) => {
+    const source = pictures[`/src/assets/contours/${layer}${artwork}.svg`]!
+    const { path, stops: colors } = readContours(source).contours[0]!
+    return { colors, outline: readOutline(path) }
+  })
+  const shape: Shape = { outlines: contours.map(({ outline }) => outline.values), tops }
+  return { job, year, contours, shape, x: 1240 - (index / Math.max(1, lastStop)) * 1040 }
 })
 const waterline = layers.map((layer, i) => ({
   layer,
-  outline: stops[0]!.contours[i]!.outline,
-  colors: stops[0]!.contours[i]!.colors,
+  ...stops[0]!.contours[i]!,
   height: 5 + i * 1.5,
   offset: i * 0.45,
   // How far each layer stretches as the camera travels. The first one carries the years.
   sway: i ? (i % 2 ? 0.15 : 0.055) : 0,
 }))
 
-// The numbers behind the scene at a position between two milestones. The last
-// two groups hold the top of each layer and the height of each year.
+// All exported contours use matching cubic segments, so every number in a path
+// can travel towards the same number in the next year's path.
+const blendNumbers = (from: number[], to: number[], amount: number) =>
+  from.map((value, i) => lerp(value, to[i]!, amount))
+const blend = (from: Shape, to: Shape, amount: number): Shape => ({
+  outlines: from.outlines.map((values, i) => blendNumbers(values, to.outlines[i]!, amount)),
+  tops: blendNumbers(from.tops, to.tops, amount),
+})
+
+/** Shape of the water at a place between two milestones. */
 function shapeAt(place: number) {
-  const from = Math.min(stops.length - 1, Math.max(0, Math.floor(place)))
-  const to = Math.min(stops.length - 1, from + 1)
-  const mix = place - from
-  const read = ({ contours, wave }: (typeof stops)[number]) => [
-    ...contours.map(({ outline }) => outline.values),
-    wave.tops,
-    stops.map(({ year }) => wave.markers[year] ?? 620),
-  ]
-  const next = read(stops[to]!)
-  return read(stops[from]!).map((group, i) =>
-    group.map((value, j) => value + (next[i]![j]! - value) * mix),
-  )
+  const from = clamp(Math.floor(place), 0, lastStop)
+  const to = Math.min(lastStop, from + 1)
+  return blend(stops[from]!.shape, stops[to]!.shape, place - from)
 }
 
-let shown = shapeAt(selected.value)
-function compose(phase: number, strength: number) {
-  const tops = shown[layers.length]!
-  const markers = shown[layers.length + 1]!
+/** Everything that the template draws, for a shape and a moment of the swell. */
+function compose({ outlines, tops }: Shape, phase: number, strength: number) {
+  const foamDepth = 9 * Math.max(0.5, strength * 1.3 - 0.4)
+  const first = waterline[0]!
   return {
-    contours: waterline.map(({ outline, height, offset }, i) => ({
-      path: drawOutline(outline, shown[i]!, phase + offset, height * strength),
-      top: tops[i] + '%',
-    })),
-    foam: [0, 1].map((i) => {
-      const { outline, height, offset } = waterline[i]!
-      const depth = 9 * Math.max(0.5, strength * 1.3 - 0.4)
+    layers: waterline.map(({ outline, height, offset }, i) => {
+      const wave = [outline, outlines[i]!, phase + offset, height * strength] as const
       return {
-        points: drawFoam(outline, shown[i]!, phase + offset, height * strength, depth),
         top: tops[i] + '%',
+        path: drawOutline(...wave),
+        foam: i < 2 ? drawFoam(...wave, foamDepth) : undefined,
       }
     }),
     // Years float on the crest of the first layer.
-    markers: stops.map(({ x }, i) => ({
-      left: (x / 1440) * 100 + '%',
-      top: ((markers[i]! + swellAt(x, phase, waterline[0]!.height * strength)) / 1010) * 100 + '%',
-    })),
+    markers: stops.map(({ x }) => {
+      const crest =
+        crestAt(first.outline, outlines[0]!, x) + swellAt(x, phase, first.height * strength)
+      return {
+        left: (x / artboard.width) * 100 + '%',
+        top: tops[0]! + (crest / artboard.height) * 100 + '%',
+      }
+    }),
   }
 }
-const water = shallowRef(compose(0, 0))
+
+let shown = shapeAt(selected.value)
+const water = shallowRef(compose(shown, 0, 0))
 const sea = useTemplateRef('sea')
 const { refresh } = useSwell(sea, ({ phase, strength, elapsed }) => {
-  const target = shapeAt(strength ? props.position : selected.value)
   // Ease the shape itself, so distant years morph without replaying those in between.
-  const follow = 1 - Math.exp(-elapsed / 150)
-  shown = shown.map((group, i) =>
-    group.map((value, j) => value + (target[i]![j]! - value) * follow),
-  )
+  const target = shapeAt(strength ? props.position : selected.value)
+  shown = blend(shown, target, 1 - Math.exp(-elapsed / 150))
   // The sea is roughest halfway through the journey.
-  const rough = 1 + 0.6 * Math.sin((Math.PI * props.position) / Math.max(1, stops.length - 1))
-  water.value = compose(phase, strength * rough)
+  const roughness = 1 + 0.6 * Math.sin((Math.PI * props.position) / Math.max(1, lastStop))
+  water.value = compose(shown, phase, strength * roughness)
 })
 watch(selected, refresh)
+
+// A long career on a narrow screen names one year out of every few. The dots always stay.
+const milestones = useTemplateRef('milestones')
+const labelInterval = ref(1)
+const named = computed(() =>
+  stops.map((_, i) => {
+    const distance = Math.abs(i - selected.value)
+    if (!distance) return true
+    return i % labelInterval.value === 0 && distance >= labelInterval.value
+  }),
+)
+function spaceLabels() {
+  const button = milestones.value?.querySelector('button')
+  if (!button || !sea.value || !lastStop) return
+  const gap = (sea.value.offsetWidth * (stops[0]!.x - stops[1]!.x)) / artboard.width
+  // The selected year is larger, so it needs more than the width of its text.
+  const labelWidth = parseFloat(getComputedStyle(button).fontSize) * 2.86
+  labelInterval.value = Math.ceil(labelWidth / gap)
+}
+useResizeObserver(() => [sea.value], spaceLabels)
 </script>
 <template>
   <div ref="sea" class="sea">
@@ -111,32 +134,24 @@ watch(selected, refresh)
               'distant enter-scene': index === 0,
               'foreground dive': index === layers.length - 1,
             }"
-            :style="{ top: water.contours[index]!.top, '--sway': sway }"
+            :style="{ top: water.layers[index]!.top, '--sway': sway }"
             viewBox="0 0 1440 1010"
             preserveAspectRatio="none"
           >
             <defs>
-              <linearGradient :id="'wave-' + layer" x1="0" x2="0" y1="0" y2="1">
-                <stop
-                  v-for="stop in colors"
-                  :key="stop.offset"
-                  :offset="stop.offset"
-                  :stop-color="stop.color"
-                  :stop-opacity="stop.opacity"
-                />
-              </linearGradient>
+              <ContourGradient :id="'wave-' + layer" x1="0" x2="0" y1="0" y2="1" :stops="colors" />
             </defs>
-            <path :d="water.contours[index]!.path" :fill="'url(#wave-' + layer + ')'" />
+            <path :d="water.layers[index]!.path" :fill="'url(#wave-' + layer + ')'" />
           </svg>
           <svg
-            v-if="water.foam[index]"
+            v-if="water.layers[index]!.foam"
             class="layer spume"
             :class="{ 'leading enter-scene': index === 0 }"
-            :style="{ top: water.foam[index].top, '--sway': sway }"
+            :style="{ top: water.layers[index]!.top, '--sway': sway }"
             viewBox="0 0 1440 1010"
             preserveAspectRatio="none"
           >
-            <polygon :points="water.foam[index].points" />
+            <polygon :points="water.layers[index]!.foam" />
           </svg>
         </template>
         <div class="depth dive"></div>
@@ -145,17 +160,17 @@ watch(selected, refresh)
       </div>
     </div>
 
-    <nav aria-label="Career milestones">
+    <nav ref="milestones" aria-label="Career milestones">
       <button
         v-for="({ job, year }, i) in stops"
-        :key="job.company"
+        :key="i"
         type="button"
         :aria-label="job.company + ', ' + job.period"
         :aria-current="i === selected ? 'step' : undefined"
         :style="water.markers[i]"
         @click="selected = i"
       >
-        <span class="label">
+        <span class="label" :class="{ unnamed: !named[i] }">
           <span class="year dive" aria-hidden="true"></span>
           {{ year }}
         </span>
@@ -294,13 +309,18 @@ button {
   align-items: flex-start;
   height: 9.7%;
   width: 9%;
-  font-size: clamp(16px, 1.46vw, 32px);
+  font-size: clamp(1rem, 1.46vw, 2rem);
   letter-spacing: -0.04em;
 }
 .label {
   position: relative;
   transform-origin: top;
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 160ms;
+}
+.unnamed {
+  opacity: 0;
 }
 .year {
   position: absolute;
@@ -366,7 +386,7 @@ button[aria-current] {
   }
   button {
     width: 14%;
-    font-size: 14px;
+    font-size: 0.875rem;
     height: 13%;
   }
 }

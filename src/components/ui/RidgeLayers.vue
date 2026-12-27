@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import { readContours } from '@/utils/contour'
+import ContourGradient from './ContourGradient.vue'
 
 const props = defineProps<{
   /** Raw source of an SVG whose contours run from the horizon to the foreground. */
@@ -16,15 +17,7 @@ const ridges = contours.map((contour, i) => ({ ...contour, near: i / (contours.l
     <template v-for="({ path, opacity, gradient, stops, near }, i) in ridges" :key="i">
       <svg class="ridge" :style="{ '--near': near }" :viewBox="viewBox" preserveAspectRatio="none">
         <defs>
-          <linearGradient :id="id + i" v-bind="gradient">
-            <stop
-              v-for="stop in stops"
-              :key="stop.offset"
-              :offset="stop.offset"
-              :stop-color="stop.color"
-              :stop-opacity="stop.opacity"
-            />
-          </linearGradient>
+          <ContourGradient :id="id + i" v-bind="gradient" :stops="stops" />
           <!-- The light grazes each crest from the right and fades down the slope. -->
           <linearGradient v-if="i === 0" :id="id + 'sun'" x1="0.8" y1="0" x2="0.55" y2="0.62">
             <stop class="sunlight" />
