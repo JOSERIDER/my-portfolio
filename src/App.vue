@@ -8,9 +8,11 @@ import SiteMenu from '@/components/layout/SiteMenu.vue'
 import SplashScreen from '@/components/layout/SplashScreen.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import { useParallax } from '@/composables/useParallax'
+import { useSectionWindow } from '@/composables/useSectionWindow'
 
 const menu = useTemplateRef('menu')
 useParallax()
+useSectionWindow()
 </script>
 <template>
   <SplashScreen />

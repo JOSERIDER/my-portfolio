@@ -27,7 +27,7 @@ The wave and the last ridges are painted on one 2D canvas each. [useCanvasScene.
 
 In [AboutSection.vue](src/components/sections/AboutSection.vue), See more opens the rest of the biography. The page grows inside the opening scene, and closing the text scrolls by the same distance to keep the button in view.
 
-Links between sections jump, so the scenes in between do not flash past. Only Scroll to explore scrolls smoothly, and only for the mouse or touch. Presses last 140 ms, hovers 160 to 200 ms, state changes up to 400 ms and dialogs up to 420 ms. Every dialog shares `.overlay-panel` in [main.css](src/assets/main.css), sets its own `--away`, `--shrink` or `--veil`, and closes faster than it opens. With reduced motion, they fade in place.
+Links to a section open it in a window that grows from the menu over the current view, so the scenes in between do not flash past. [useSectionWindow.ts](src/composables/useSectionWindow.ts) does it with a view transition. With reduced motion, or in browsers without view transitions, those links jump. Only Scroll to explore scrolls smoothly, and only for the mouse or touch. Presses last 140 ms, hovers 160 to 200 ms, state changes up to 400 ms and dialogs up to 420 ms. Every dialog shares `.overlay-panel` in [main.css](src/assets/main.css), sets its own `--away`, `--shrink` or `--veil`, and closes faster than it opens. With reduced motion, they fade in place.
 
 ## Add a project
 

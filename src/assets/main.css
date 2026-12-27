@@ -145,6 +145,20 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+/* The view that a link leaves stays still under the window that useSectionWindow opens. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The menu stays above the window, and slides between its place on Home and the fixed bar. */
+::view-transition-group(site-menu) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-out);
+}
 /* Every dialog arrives from --away, --shrink and --veil, and leaves faster than it came. */
 .overlay-panel,
 .overlay-panel::backdrop {

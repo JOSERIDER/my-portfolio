@@ -67,6 +67,7 @@ nav {
   inset-inline: 0;
   padding-inline: var(--spacing-gutter);
   z-index: 40;
+  view-transition-name: site-menu;
   translate: 0 -100%;
 }
 /* Cancel the translate, so the bar already waits above the screen when the menu becomes

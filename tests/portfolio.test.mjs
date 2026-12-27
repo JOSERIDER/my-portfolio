@@ -943,6 +943,96 @@ test('Next project visits every project and returns to the first', async (t) => 
   assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - position) < 1)
 })
 
+// The clip of the window that a section link opens, or nothing once it has closed.
+const windowClip = (page) =>
+  page.evaluate(() => {
+    const animation = document
+      .getAnimations()
+      .find((a) => a.effect.pseudoElement === '::view-transition-new(root)')
+    if (!animation) return
+    return getComputedStyle(document.documentElement, '::view-transition-new(root)').clipPath
+  })
+const windowClosed = (page) =>
+  page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some((a) => a.effect.pseudoElement?.startsWith('::view-transition')),
+  )
+const top = (page, id) =>
+  page.locator('#' + id).evaluate((el) => Math.abs(el.getBoundingClientRect().top))
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
+  test(`section links open a window from the menu at ${viewport.width}px`, async (t) => {
+    const page = await visit(t, '/', { viewport, reducedMotion: 'no-preference' })
+    // Hold each window at its start, so its shape does not depend on the speed of the machine.
+    await page.evaluate(() => {
+      const animate = window.Element.prototype.animate
+      window.Element.prototype.animate = function (frames, options) {
+        const animation = animate.call(this, frames, options)
+        if (options?.pseudoElement) {
+          animation.pause()
+          window.held = animation
+        }
+        return animation
+      }
+    })
+    const side = (viewport.width - 240) / 2
+    for (const [link, id] of [
+      ['.home a[href="#proceso"]', 'proceso'],
+      ['.site a[href="#proyectos"]', 'proyectos'],
+      ['.site a[href="#contacto"]', 'contacto'],
+      ['.bar a[href="#inicio"]', 'inicio'],
+    ]) {
+      await page.locator(link).click()
+      await page.waitForFunction(() => window.held)
+      // The browser leaves out the left side because it matches the right one.
+      const [y, sides, , radius] = (await windowClip(page)).match(/[\d.]+(?=px)/g).map(Number)
+      assert.ok(y >= 0 && y < 10, `${id} starts ${y}px from the top`)
+      assert.deepEqual([sides, radius], [side, 20])
+      // The section already waits in its place behind the window.
+      assert.equal(new URL(page.url()).hash, '#' + id)
+      assert.ok((await top(page, id)) < 2, id)
+      await page.evaluate(() => {
+        window.held.finish()
+        window.held = undefined
+      })
+      await windowClosed(page)
+      assert.ok((await top(page, id)) < 2, id)
+    }
+    await page.goBack()
+    await page.waitForURL('**/#contacto')
+  })
+}
+
+test('another link takes over an open window and the focus follows it', async (t) => {
+  const page = await visit(t, '/', { reducedMotion: 'no-preference' })
+  await page.locator('.site a[href="#contacto"]').click()
+  await page.waitForFunction(() => document.getAnimations().some((a) => a.effect.pseudoElement))
+  await page.locator('.site a[href="#proyectos"]').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForURL('**/#proyectos')
+  await windowClosed(page)
+  assert.ok((await top(page, 'proyectos')) < 2)
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(() => !!document.activeElement.closest('#proyectos')))
+})
+
+test('section links jump with reduced motion and without view transitions', async (t) => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await visit(t, '/', { reducedMotion })
+    if (reducedMotion === 'no-preference')
+      await page.evaluate(() => (document.startViewTransition = undefined))
+    await page.locator('.site a[href="#proyectos"]').click()
+    assert.equal(await windowClip(page), undefined)
+    assert.equal(new URL(page.url()).hash, '#proyectos')
+    assert.ok((await top(page, 'proyectos')) < 2)
+  }
+})
+
 test('each project has an address that follows Back, Forward and reload', async (t) => {
   const page = await visit(t, '/#proyectos', { reducedMotion: 'no-preference' })
   const detail = page.locator('.detail')
