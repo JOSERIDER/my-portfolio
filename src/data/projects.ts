@@ -25,12 +25,12 @@ export const projects: Project[] = [
         text: 'Speech recognition matches each word you say with the script and scrolls to it. If you pause, the text waits.',
       },
       {
-        title: 'Your voice stays with you',
-        text: 'The Vosk model runs in the browser, in Spanish or English. No audio leaves the device.',
+        title: 'The audio stays on your device',
+        text: 'The Vosk speech model runs in the browser, in Spanish or English, so nothing you say gets uploaded.',
       },
       {
-        title: 'Pick up anywhere',
-        text: 'Select any word or scroll to a line and the reading continues from there. Full screen keeps the display awake.',
+        title: 'Start from any line',
+        text: 'Select a word or scroll to a line and it carries on from there. In full screen, the display stays awake.',
       },
     ],
     site: 'https://voz-alta.vercel.app',
@@ -43,35 +43,35 @@ export const projects: Project[] = [
     highlights: [
       {
         title: 'Find a dish quickly',
-        text: 'Search ignores accents and looks through names and descriptions. The category bar follows the scroll.',
+        text: 'Search looks through names and descriptions, and you can skip the accents. The category bar keeps up as you scroll.',
       },
       {
         title: 'Build your order',
         text: 'Add tapas or full plates, adjust the quantities and see the estimated total before you call the waiter.',
       },
       {
-        title: 'Made for the table',
-        text: 'The selection is saved on the phone, and every dish shows the allergens listed on the printed menu.',
+        title: 'Saved picks and allergens',
+        text: 'Your order is saved on your phone, and every dish shows the allergens from the printed menu.',
       },
     ],
   },
   {
     slug: 'this-portfolio',
     name: 'This portfolio',
-    summary: 'A day between the mountains and the sea, told through scroll.',
+    summary: 'The site you’re on. Scroll and a day goes by, from the mountains to the sea.',
     technologies: ['Vue 3', 'TypeScript', 'Tailwind CSS', 'Vite', 'Playwright'],
     highlights: [
       {
         title: 'Scroll moves the day',
-        text: 'Stars, ridges and swells share one set of contours, from last light to the open sea and back to night.',
+        text: 'You start at last light, cross the sea by day and reach the footer at sunrise. The mountains and waves share one set of contours.',
       },
       {
-        title: 'Built on the platform',
-        text: 'CSS scroll timelines drive the scenes, so the movement follows your hand in both directions.',
+        title: 'CSS scroll timelines',
+        text: 'The scenes are tied to your scroll position, so they play backwards when you scroll up.',
       },
       {
-        title: 'Calm when you need it',
-        text: 'With reduced motion, every scene becomes a still page with the same content and keyboard access.',
+        title: 'Reduced motion',
+        text: 'If your system asks for less motion, the scenes stay still. You get the same content and keyboard access.',
       },
     ],
     source: 'https://github.com/JOSERIDER/my-portfolio',

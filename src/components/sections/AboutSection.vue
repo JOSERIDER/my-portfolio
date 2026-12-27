@@ -49,25 +49,25 @@ async function toggle() {
     <div class="bio">
       <h2 id="about-title">About me</h2>
       <p>
-        I’m José Alvarez, a Frontend Engineer based in southern Spain with over five years of
-        experience building digital products.
+        I’m José, a Frontend Engineer in Algeciras, in the south of Spain. I’ve been doing this for
+        over five years.
       </p>
       <p>
-        I’ve led frontend development, built a dashboard from scratch and deployed it on AWS. I work
-        with designers to build shared UI libraries.
+        I led frontend development at Wegow, built Divilo’s web dashboard from scratch and worked
+        with the designers at FROGED on a shared UI library.
       </p>
-      <p>Off the clock, I run mountain trails and surf in southern Spain.</p>
+      <p>Off the clock, I run mountain trails and surf.</p>
       <div id="about-more" ref="more" class="more" :class="{ open }">
         <div class="story">
           <h3>On the clock</h3>
           <p>
-            I started with Vue.js and Nuxt, first as an intern at Kaikoo and then leading frontend
-            development at Wegow. Later I moved to Angular, where I helped build a UI library and
-            turn an app into a PWA.
+            I started as an intern at Kaikoo, working with Vue.js and Nuxt, and kept using both at
+            Wegow. I moved to Angular at FROGED, where I also turned the app into a PWA. I still
+            work with Angular at NextPort.AI.
           </p>
           <p>
-            I care about interfaces that load fast, work with a keyboard and feel natural on any
-            screen.
+            I want the things I build to feel as good on a phone as they do on a big screen, and to
+            work if all you have is a keyboard.
           </p>
           <h3>Off the clock</h3>
           <p>

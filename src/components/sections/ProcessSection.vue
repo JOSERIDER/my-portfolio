@@ -30,7 +30,7 @@ const job = computed(() => experience[selected.value]!)
             <h2 id="career-title">Experience</h2>
             <p class="hint">
               <span>Scroll or select a year</span>
-              <span>Select a year to explore</span>
+              <span>Select a year</span>
             </p>
           </div>
           <div aria-live="polite" aria-atomic="true" class="job">

@@ -33,8 +33,8 @@ const swells = [
       <div class="dusk"><SkyParticles scene="dusk" /></div>
     </div>
     <div class="intro enter-scene">
-      <h2 id="projects-title">Personal Projects</h2>
-      <p class="hint">Select a project to explore</p>
+      <h2 id="projects-title">Personal projects</h2>
+      <p class="hint">Pick one to see how it works</p>
     </div>
     <ul class="list">
       <li v-for="(project, i) in projects" :id="projectId(project)" :key="project.slug">

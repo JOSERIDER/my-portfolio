@@ -58,9 +58,9 @@ async function submit() {
       <span class="micro">Algeciras, Spain</span>
       <h2 class="signature">Let’s talk.</h2>
       <p>
-        Have a project in mind or a trail to recommend?
+        Tell me about your project,
         <br />
-        I’d love to hear from you.
+        or a trail I should run.
       </p>
     </div>
     <div class="options">
@@ -138,18 +138,18 @@ async function submit() {
           </UiActionPill>
           <p class="status font-sans text-sm" role="status">
             <template v-if="state === 'delivered'">
-              Thanks for reaching out. See you on the trail.
+              Thanks for writing. See you on the trail.
             </template>
             <template v-else-if="state === 'error'">
               {{
                 contactFormEndpoint
-                  ? 'I couldn’t confirm delivery.'
-                  : 'Unable to copy. Select the text to copy it manually.'
+                  ? 'I couldn’t confirm that your message arrived.'
+                  : 'I couldn’t copy your message. Select the text and copy it yourself.'
               }}
               <a v-if="email" :href="'mailto:' + email" class="underline">Email me directly</a>
             </template>
             <template v-else-if="state === 'copied'">
-              Copied to clipboard. No message was sent.
+              Copied, but not sent. Paste it into an email or a chat.
             </template>
             <template v-else-if="!contactFormEndpoint">
               Copy your message to send it in another app.

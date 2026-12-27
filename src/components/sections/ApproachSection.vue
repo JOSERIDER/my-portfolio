@@ -18,9 +18,9 @@ import dawnRidgelines from '@/assets/contours/dawnRidgelines.svg?raw'
     </div>
     <span aria-hidden="true" class="ahead">About me</span>
     <h2 class="signature">
-      I build fast, accessible interfaces
+      I build web apps that load fast
       <br class="max-desk:hidden" />
-      that feel natural on any screen.
+      and work without a mouse.
     </h2>
   </section>
 </template>

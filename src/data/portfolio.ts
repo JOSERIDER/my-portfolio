@@ -50,7 +50,7 @@ export const experience: {
     commitLabel: 'HEAD → main',
     role: 'Angular Frontend Engineer',
     period: 'Sep 2025 – Present',
-    description: 'I build web interfaces with Angular while working from Algeciras.',
+    description: 'I build web interfaces in Angular, from Algeciras.',
   },
   {
     company: 'FROGED',
@@ -73,7 +73,7 @@ export const experience: {
     commitLabel: 'branch / kairós',
     role: 'Frontend Web Developer',
     period: 'Jul 2021 – Sep 2023',
-    description: 'I led frontend development at Wegow, building web apps with Vue.js and Nuxt.',
+    description: 'I led frontend development at Wegow and built web apps with Vue.js and Nuxt.',
   },
   {
     company: 'Kaikoo',
@@ -81,7 +81,7 @@ export const experience: {
     role: 'Frontend Developer',
     period: 'Dec 2020 – Jun 2021',
     description:
-      'I contributed to the Vue.js and Nuxt frontend, then added Cypress tests during my internship.',
+      'I joined as an intern, worked on the Vue.js and Nuxt frontend and added Cypress tests.',
   },
   {
     education: true,
@@ -89,7 +89,6 @@ export const experience: {
     commitLabel: 'git init',
     role: 'Multiplatform Application Development (DAM)',
     period: '2018 – 2021',
-    description:
-      'My trail started here. I learned to write code and build apps for different platforms.',
+    description: 'This is where I learned to code and to build apps for different platforms.',
   },
 ]
