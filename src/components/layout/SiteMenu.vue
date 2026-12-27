@@ -15,7 +15,7 @@ defineExpose({ showOverview: () => overview.value?.show() })
   <header class="site" :class="{ compact, tucked }">
     <button
       type="button"
-      aria-label="Quick overview"
+      aria-label="JA, quick overview"
       title="Quick overview"
       @click="overview?.show()"
     >

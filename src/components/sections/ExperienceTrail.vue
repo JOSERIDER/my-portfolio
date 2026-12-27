@@ -83,7 +83,7 @@ function compose({ outlines, tops }: Shape, phase: number, strength: number) {
         crestAt(first.outline, outlines[0]!, x) + swellAt(x, phase, first.height * strength)
       return {
         left: (x / artboard.width) * 100 + '%',
-        top: tops[0]! + (crest / artboard.height) * 100 + '%',
+        '--crest-level': tops[0]! + (crest / artboard.height) * 100,
       }
     }),
   }
@@ -300,10 +300,17 @@ useResizeObserver(() => [sea.value], spaceLabels)
     scale: 1 calc(1 + var(--sway) * sin(var(--journey, 0) * 6turn));
   }
 }
+/* The markers ride the crest on every frame, so they move without a new layout. */
+nav {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
 button {
   position: absolute;
+  top: 0;
   pointer-events: auto;
-  translate: -50% -100%;
+  translate: -50% calc(var(--crest-level) * 1cqh - 100%);
   display: flex;
   justify-content: center;
   align-items: flex-start;

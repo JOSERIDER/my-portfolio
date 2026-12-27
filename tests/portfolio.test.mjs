@@ -559,7 +559,7 @@ for (const viewport of [
         // The crest settles under the selected year.
         await page.waitForFunction((selected) => {
           const tops = Array.from(document.querySelectorAll('.sea button'), (el) =>
-            parseFloat(el.style.top),
+            Number(el.style.getPropertyValue('--crest-level')),
           )
           return tops.every((top, i) => i === selected || top > tops[selected] + 1)
         }, index)
@@ -569,7 +569,7 @@ for (const viewport of [
         page
           .locator('.sea button')
           .first()
-          .evaluate((el) => parseFloat(el.style.top))
+          .evaluate((el) => Number(el.style.getPropertyValue('--crest-level')))
       const rest = await crest()
       await scroll(page, (top + run / 6) / viewport.height)
       await page.waitForTimeout(1200)
@@ -581,6 +581,39 @@ for (const viewport of [
     },
   )
 }
+
+test('the years and the job never shift the layout while the career scrolls', async (t) => {
+  const page = await visit(t, '/', {
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'no-preference',
+  })
+  const [top, height] = await page
+    .locator('.track')
+    .evaluate((el) => [el.getBoundingClientRect().top + window.scrollY, el.offsetHeight])
+  await scroll(page, top / 844)
+  await page.evaluate(() => {
+    window.shifted = []
+    new window.PerformanceObserver((list) => {
+      for (const { sources } of list.getEntries())
+        for (const { node } of sources)
+          if (node?.parentElement?.closest('.sea nav, .job')) window.shifted.push(node.nodeName)
+    }).observe({ type: 'layout-shift' })
+  })
+  await page.mouse.move(195, 200)
+  for (let y = 0; y < height - 844; y += 120) {
+    await page.mouse.wheel(0, 120)
+    await page.waitForTimeout(16)
+  }
+  assert.equal(await page.locator('.job h3').innerText(), 'IES Saladillo')
+  assert.deepEqual(await page.evaluate(() => window.shifted), [])
+})
+
+test('buttons are named after the text they show', async (t) => {
+  const page = await visit(t, '/')
+  await page.locator('.site').getByRole('button', { name: 'JA' }).waitFor()
+  await page.getByRole('button', { name: 'On the clock' }).click()
+  await page.getByRole('button', { name: 'Off the clock,', pressed: true }).waitFor()
+})
 
 async function reachLastWave(page) {
   const end = await page

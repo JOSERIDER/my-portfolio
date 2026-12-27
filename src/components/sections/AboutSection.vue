@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { about, experienceYears, jobs, profile } from '@/data/portfolio'
 import { plural } from '@/utils/plural'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
@@ -7,6 +7,7 @@ import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
 const years = experienceYears()
 const companyCount = new Set(jobs().map(({ company }) => company)).size
 const outdoors = ref(false)
+const clock = computed(() => (outdoors.value ? 'Off' : 'On') + ' the clock')
 const open = ref(false)
 const more = useTemplateRef('more')
 
@@ -34,7 +35,7 @@ async function toggle() {
       type="button"
       class="portrait"
       :aria-pressed="outdoors"
-      aria-label="Show off-the-clock photo"
+      :aria-label="clock + ', show off-the-clock photo'"
       @click="outdoors = !outdoors"
     >
       <span class="photos shoreline">
@@ -46,7 +47,10 @@ async function toggle() {
           loading="lazy"
         />
       </span>
-      <span class="micro">{{ outdoors ? 'Off' : 'On' }} the clock &nbsp; ⇄</span>
+      <span class="micro">
+        {{ clock }} &nbsp;
+        <span aria-hidden="true">⇄</span>
+      </span>
     </button>
     <div class="bio">
       <h2 id="about-title">About me</h2>

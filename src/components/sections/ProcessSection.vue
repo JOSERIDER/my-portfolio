@@ -34,7 +34,7 @@ const job = computed(() => experience[selected.value]!)
             </p>
           </div>
           <div aria-live="polite" aria-atomic="true" class="job">
-            <article>
+            <article :key="selected">
               <p class="micro">{{ job.period }}</p>
               <h3 :class="{ long: job.company.length > 18 }">
                 {{ job.company }}
@@ -179,7 +179,7 @@ const job = computed(() => experience[selected.value]!)
 .career {
   position: relative;
   color: var(--deep);
-  background: linear-gradient(var(--foam), #e7f2eb 38%, #b5d8d2 60%, var(--deep));
+  background: linear-gradient(var(--foam), #e7f2eb 38%, #b5d8d2 var(--haze, 60%), var(--deep));
   min-height: max(790px, 70.14vw);
 }
 .copy {
@@ -220,6 +220,8 @@ article p:last-child {
 }
 @media (width<900px) {
   .career {
+    /* The years are smaller here, so the haze stays light until the water. */
+    --haze: 78%;
     min-height: 0;
     padding-bottom: clamp(370px, 54svh, 580px);
   }

@@ -37,6 +37,12 @@ The scenes need a browser, so [vite.prerender.ts](vite.prerender.ts) writes what
 
 [vercel.json](vercel.json) selects the Vite preset, which answers unknown addresses with [404.html](public/404.html) and a 404 status.
 
+## Loading
+
+[vercel.json](vercel.json) lets browsers keep `/assets/` for a year, because Vite changes the name of a file when its content changes. Fonts keep their names, so browsers check them again after a day. Rename a font to replace it sooner.
+
+Geist Mono only has the characters of Western European languages, punctuation and arrows. Export it again with more characters before writing a heading in another alphabet. The paths in [contours](src/assets/contours/) keep one decimal, a tenth of a pixel on a 1440px screen. Round new exports the same way, because their text is part of the JavaScript.
+
 ## Add a project
 
 1. Create `src/assets/projects/<slug>/` with `preview.webp`. The card and the top of the detail crop it to about 16:10 from the top edge. `desktop.webp` (16:10) and `mobile.webp` (about 9:19) are optional and appear further down in the detail.

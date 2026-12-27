@@ -30,7 +30,10 @@ const year = new Date().getFullYear()
           >
             {{ section.label }}
           </a>
-          <a href="#inicio">Back to top ↑</a>
+          <a href="#inicio">
+            Back to top
+            <span aria-hidden="true">↑</span>
+          </a>
         </nav>
       </div>
     </div>

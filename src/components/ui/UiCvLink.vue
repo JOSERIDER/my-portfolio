@@ -7,7 +7,7 @@ import { cvUrl } from '@/data/portfolio'
     :is="cvUrl ? 'a' : 'span'"
     :href="cvUrl"
     :download="cvUrl ? '' : undefined"
-    :class="cvUrl ? 'hover:underline underline-offset-4' : 'opacity-70'"
+    :class="cvUrl ? 'hover:underline underline-offset-4' : 'opacity-80'"
   >
     <slot>Download CV</slot>
     {{ ' ' }}

@@ -10,7 +10,7 @@ const state = ref<'idle' | 'sending' | 'delivered' | 'copied' | 'error'>('idle')
 const sending = computed(() => state.value === 'sending')
 const locked = computed(() => sending.value || state.value === 'delivered')
 
-const messageLabel = contactFormEndpoint ? 'Send a message ↗' : 'Write a message ↗'
+const messageLabel = contactFormEndpoint ? 'Send a message' : 'Write a message'
 const submitLabel = computed(() => {
   if (sending.value) return 'Working…'
   if (state.value === 'delivered') return 'Message delivered.'
@@ -78,14 +78,21 @@ async function submit() {
       </p>
     </div>
     <div class="options">
-      <a v-if="emailUrl" class="primary pressable" :href="emailUrl">Email me ↗</a>
+      <a v-if="emailUrl" class="primary pressable" :href="emailUrl">
+        Email me
+        <span aria-hidden="true">↗</span>
+      </a>
       <button
         v-if="!emailUrl || contactFormEndpoint"
         :class="{ 'primary pressable': !emailUrl }"
         type="button"
         @click="dialog?.showModal()"
       >
-        {{ emailUrl ? 'Contact form' : messageLabel }}
+        <template v-if="emailUrl">Contact form</template>
+        <template v-else>
+          {{ messageLabel }}
+          <span aria-hidden="true">↗</span>
+        </template>
       </button>
       <nav aria-label="Profile links" class="flex flex-wrap gap-8"><UiProfileLinks /></nav>
     </div>
