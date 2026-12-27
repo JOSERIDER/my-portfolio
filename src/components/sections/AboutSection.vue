@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
-import { experienceYears, jobs, profile } from '@/data/portfolio'
+import { about, experienceYears, jobs, profile } from '@/data/portfolio'
 import { plural } from '@/utils/plural'
 import UiProfileLinks from '@/components/ui/UiProfileLinks.vue'
 
@@ -50,32 +50,13 @@ async function toggle() {
     </button>
     <div class="bio">
       <h2 id="about-title">About me</h2>
-      <p>
-        I’m José, a Frontend Engineer in Algeciras, in the south of Spain. I’ve been doing this for
-        over five years.
-      </p>
-      <p>
-        I led frontend development at Wegow, built Divilo’s web dashboard from scratch and worked
-        with the designers at FROGED on a shared UI library.
-      </p>
-      <p>Off the clock, I run mountain trails and surf.</p>
+      <p v-for="text in about.summary" :key="text">{{ text }}</p>
       <div id="about-more" ref="more" class="more" :class="{ open }">
         <div class="story">
           <h3>On the clock</h3>
-          <p>
-            I started as an intern at Kaikoo, working with Vue.js and Nuxt, and kept using both at
-            Wegow. I moved to Angular at FROGED, where I also turned the app into a PWA. I still
-            work with Angular at NextPort.AI.
-          </p>
-          <p>
-            I want the things I build to feel as good on a phone as they do on a big screen, and to
-            work if all you have is a keyboard.
-          </p>
+          <p v-for="text in about.work" :key="text">{{ text }}</p>
           <h3>Off the clock</h3>
-          <p>
-            I also build projects of my own, like a teleprompter that follows your voice and an
-            interactive menu for a bar in Algeciras.
-          </p>
+          <p v-for="text in about.personal" :key="text">{{ text }}</p>
         </div>
       </div>
       <button

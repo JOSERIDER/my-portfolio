@@ -31,5 +31,4 @@ createApp(App).mount('#app')
 
 ## 🧐 Real world examples
 
-- [`main.ts`](../src/main.ts).
-- [`index.html`](../index.html).
+- [`useSiteBar.ts`](../src/composables/useSiteBar.ts).

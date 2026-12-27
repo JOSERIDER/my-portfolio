@@ -18,11 +18,12 @@ This repository contains José Alvarez's portfolio. It is a static, single-page 
 | `src/components/sections/`                  | Introduction, experience, career trail, projects, and contact.               |
 | `src/components/ui/`                        | Shared components for mountain and scroll scenes, buttons, and social links. |
 | `src/composables/`                          | Scroll progress, scene drawing, and shared DOM listeners and observers.      |
-| `src/data/portfolio.ts`                     | Section IDs, work history, profiles, and contact configuration.              |
+| `src/data/portfolio.ts`                     | Section IDs, biography, work history, profiles, and contact configuration.   |
 | `src/data/projects.ts`                      | Personal projects. Their images are in `src/assets/projects/<slug>/`.        |
 | `src/data/waves.ts` and `src/data/stars.ts` | Coordinates of the exported wave layers and star tiles.                      |
 | `src/assets/` and `public/fonts/`           | Global styles, theme, images, and local fonts.                               |
 | `src/utils/`                                | Contours, canvas textures, math, and the reduced-motion preference.          |
+| `src/prerender/` and `vite.prerender.ts`    | Plain HTML, structured data, and crawler files written on each build.        |
 | `tests/portfolio.test.mjs`                  | Production build tests with Playwright Core and a local Chrome installation. |
 | `Docs/`                                     | Project conventions and examples.                                            |
 

@@ -3,6 +3,7 @@ import process from 'node:process'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { URL, URLSearchParams } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
@@ -74,6 +75,61 @@ const scroll = async (page, position) => {
       ),
   )
 }
+test('crawlers read the whole content without JavaScript', async (t) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
+  t.after(() => context.close())
+  const page = await context.newPage()
+  await page.goto('/')
+  assert.deepEqual(await page.locator('h1').allInnerTexts(), ['José Alvarez'])
+  const text = await page.locator('main').innerText()
+  for (const { name, highlights } of projects) {
+    assert.ok(text.includes(name), name)
+    for (const highlight of highlights) assert.ok(text.includes(highlight.text), highlight.title)
+  }
+  for (const company of ['NextPort.AI', 'FROGED', 'Divilo', 'Kaikoo', 'IES Saladillo'])
+    assert.ok(text.includes(company), company)
+  await page.getByRole('link', { name: 'LinkedIn' }).click({ trial: true })
+})
+
+test('Vue replaces the plain page, which never shows with JavaScript', async (t) => {
+  const page = await browser.newPage({ baseURL })
+  t.after(() => page.close())
+  await page.route('**/*.js', (route) => route.abort())
+  await page.goto('/')
+  assert.equal(await page.locator('main').isVisible(), false)
+  await page.unroute('**/*.js')
+  await page.reload()
+  await page.locator('main.hidden').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('main').count(), 1)
+  assert.equal(await page.locator('h1').count(), 1)
+})
+
+test('metadata, structured data and crawler files share the public address', async (t) => {
+  const page = await visit(t, '/')
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
+  const { origin } = new URL(canonical)
+  assert.equal(canonical, origin + '/')
+  const meta = (name) => page.locator(`meta[property="og:${name}"]`).getAttribute('content')
+  assert.equal(await meta('url'), canonical)
+  const built = (url) => {
+    assert.ok(url.startsWith(origin + '/'), url)
+    return existsSync(outDir + new URL(url).pathname)
+  }
+  assert.ok(built(await meta('image')))
+  const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+  const person = data['@graph'].find((node) => node['@type'] === 'ProfilePage').mainEntity
+  assert.equal(person.worksFor.name, 'NextPort.AI')
+  assert.deepEqual(person.sameAs, [
+    'https://linkedin.example.test/profile',
+    'https://github.example.test/profile',
+  ])
+  assert.ok(built(person.image))
+  const read = (name) => readFile(outDir + name, 'utf8')
+  assert.match(await read('/robots.txt'), new RegExp(`^Sitemap: ${origin}/sitemap.xml$`, 'm'))
+  assert.ok((await read('/sitemap.xml')).includes(`<loc>${canonical}</loc>`))
+  assert.ok(existsSync(outDir + (await page.locator('link[rel="icon"]').getAttribute('href'))))
+})
+
 test('the splash unwinds its frame and fades into Home', async (t) => {
   const page = await visit(t, '/', { splash: true, reducedMotion: 'no-preference' })
   const splash = page.locator('.splash')

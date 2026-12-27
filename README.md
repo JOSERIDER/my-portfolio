@@ -29,6 +29,14 @@ In [AboutSection.vue](src/components/sections/AboutSection.vue), See more opens 
 
 Links to a section open it in a window that grows from the menu over the current view, so the scenes in between do not flash past. [useSectionWindow.ts](src/composables/useSectionWindow.ts) does it with a view transition. With reduced motion, or in browsers without view transitions, those links jump. Only Scroll to explore scrolls smoothly, and only for the mouse or touch. Presses last 140 ms, hovers 160 to 200 ms, state changes up to 400 ms and dialogs up to 420 ms. Every dialog shares `.overlay-panel` in [main.css](src/assets/main.css), sets its own `--away`, `--shrink` or `--veil`, and closes faster than it opens. With reduced motion, they fade in place.
 
+## Search engines
+
+The scenes need a browser, so [vite.prerender.ts](vite.prerender.ts) writes what crawlers read without running JavaScript. On each build, it renders [PlainPage.vue](src/prerender/PlainPage.vue) inside `#app` with the data of the site, and Vue replaces it on mount. Only visitors without JavaScript see it. The same step adds the structured data from [index.ts](src/prerender/index.ts), `robots.txt` and `sitemap.xml`.
+
+`VITE_SITE_URL` in [.env](.env) is the public address, without a trailing slash. The canonical link, the social tags, the structured data and the sitemap use it, so change it there when the site gets its own domain.
+
+[vercel.json](vercel.json) selects the Vite preset, which answers unknown addresses with [404.html](public/404.html) and a 404 status.
+
 ## Add a project
 
 1. Create `src/assets/projects/<slug>/` with `preview.webp`. The card and the top of the detail crop it to about 16:10 from the top edge. `desktop.webp` (16:10) and `mobile.webp` (about 9:19) are optional and appear further down in the detail.
